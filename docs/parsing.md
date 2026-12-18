@@ -7,7 +7,7 @@ lines listed separately as evidence.
 Try it on any log:
 
 ```sh
-python -m wtf.parsing tests/fixtures/logs/many_warnings_one_error.log
+python scripts/reduce_log.py tests/fixtures/logs/many_warnings_one_error.log
 ```
 
 ## Parsers

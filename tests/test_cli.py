@@ -5,8 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from wtf import __version__
+from wtf import __version__, cli
 from wtf.cli import main
+from wtf.core.errors import SchemaError
 from wtf.core.exit_codes import ExitCode
 
 
@@ -134,9 +135,6 @@ def test_module_entrypoint_returns_exit_code() -> None:
 def test_wtf_error_maps_to_its_exit_code(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from wtf import cli
-    from wtf.core.errors import SchemaError
-
     def fail(_argv: object) -> int:
         raise SchemaError("rules.git.match", "expected an object")
 
@@ -148,8 +146,6 @@ def test_wtf_error_maps_to_its_exit_code(
 def test_unexpected_exception_is_internal_error_without_details(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from wtf import cli
-
     def crash(_argv: object) -> int:
         raise RuntimeError("token=ghp_SECRET")
 

@@ -1,2 +1,5 @@
-# Keep fixture files byte-for-byte identical on every platform.
+# Store text files with LF line endings on every platform.
+* text=auto eol=lf
+
+# Keep fixture files byte-for-byte identical.
 tests/fixtures/** -text

@@ -28,15 +28,10 @@ Options go before `--`. Everything after `--` belongs to the command.
 * **Honest status.** After the command ends, WTF prints one `[runner]` line on
   stderr saying how it ended, and one more per truncated stream.
 
-## Exit status of `wtf run`
+## Exit status
 
-| Situation | Exit status |
-|-----------|-------------|
-| Command exited normally | the command's own status |
-| Command timed out | 124 |
-| Command found but could not be executed | 126 |
-| Command not found | 127 |
-| Command killed by signal N (Linux) | 128 + N |
+`wtf run` exits with the command's own status. When the command has none
+(timeout, not found, killed by a signal), see the codes in [cli.md](cli.md).
 
 ## Signals
 
