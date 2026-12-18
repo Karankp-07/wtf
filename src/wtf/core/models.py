@@ -75,6 +75,9 @@ class ExecutionRecord:
     stderr_text: str = ""
     stdout_truncated: bool = False
     stderr_truncated: bool = False
+    # Total bytes the command wrote, including any that were not kept.
+    stdout_bytes: int = 0
+    stderr_bytes: int = 0
     capture_mode: CaptureMode = CaptureMode.SUBPROCESS
 
     def __post_init__(self) -> None:
@@ -83,6 +86,10 @@ class ExecutionRecord:
             "ExecutionRecord.started_at must be timezone-aware",
         )
         _require(self.duration_ms >= 0, "ExecutionRecord.duration_ms must not be negative")
+        _require(
+            self.stdout_bytes >= 0 and self.stderr_bytes >= 0,
+            "ExecutionRecord byte counts must not be negative",
+        )
 
     @property
     def succeeded(self) -> bool:

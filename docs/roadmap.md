@@ -1,9 +1,9 @@
 # Roadmap and commit stages
 
-Work follows the milestone order in Section 15 of the build guide, implemented
-in Python instead of C++20. Each milestone is one commit (or a short series of
-commits on a branch). A milestone is done only when its tests pass, the
-behaviour is documented, and a reproducible demo exists.
+Work follows the milestone order in Section 15 of the build guide. Each
+milestone is one commit (or a short series of commits on a branch). A
+milestone is done only when its tests pass, the behaviour is documented, and
+a reproducible demo exists.
 
 Before each commit:
 
@@ -28,21 +28,8 @@ pytest
 | 10 | M10 Shell metadata hooks | `M10: bash metadata hook` | Hook records command, cwd, exit status only |
 | 11 | M11 Benchmarks and polish | `M11: fixture corpus, benchmarks, docs, packaging` | Measured results published with methodology |
 
-## Technology mapping from the C++ guide
-
-| Guide (C++) | This project (Python) |
-|-------------|-----------------------|
-| CMake | `pyproject.toml` + pip |
-| CLI11 | `argparse` (standard library) |
-| GoogleTest | pytest |
-| nlohmann/json | `json` (standard library) |
-| toml++ | `tomllib` / `tomli` (M6) |
-| libcurl | `urllib` or httpx (M7) |
-| POSIX pipes, poll, signals | `subprocess` with concurrent pipe draining (M2) |
-| `-Wall -Werror`, sanitizers | ruff, mypy --strict |
-
 ## Platform note
 
-The guide targets Linux. Python's `subprocess` also works on Windows, so most
+WTF targets Linux first. Python's `subprocess` also works on Windows, so most
 milestones can be developed here. PTY mode and shell hooks (M10) remain
 Linux-only and are tested in CI.

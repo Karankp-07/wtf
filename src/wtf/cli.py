@@ -7,12 +7,15 @@ parsing, redaction, policy, or model logic itself.
 from __future__ import annotations
 
 import argparse
+import signal
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import NoReturn
 
 from wtf import __version__
+from wtf.capture.runner import DEFAULT_MAX_OUTPUT_BYTES, MIN_MAX_OUTPUT_BYTES, RunOptions, RunResult
+from wtf.capture.runner import run_command as _run_command
 from wtf.core.errors import WtfError
 from wtf.core.exit_codes import ExitCode
 
@@ -51,6 +54,26 @@ def _existing_file(value: str) -> Path:
     return path
 
 
+def _positive_float(value: str) -> float:
+    try:
+        number = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {value}") from None
+    if not number > 0:
+        raise argparse.ArgumentTypeError("must be greater than 0")
+    return number
+
+
+def _output_limit(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not an integer: {value}") from None
+    if number < MIN_MAX_OUTPUT_BYTES:
+        raise argparse.ArgumentTypeError(f"must be at least {MIN_MAX_OUTPUT_BYTES}")
+    return number
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = _Parser(
         prog="wtf",
@@ -61,6 +84,20 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
 
     run = sub.add_parser("run", help="run a command, capture its output, diagnose a failure")
+    run.add_argument(
+        "--timeout",
+        type=_positive_float,
+        metavar="SECONDS",
+        help="terminate the command after this",
+    )
+    run.add_argument(
+        "--max-output-bytes",
+        type=_output_limit,
+        default=DEFAULT_MAX_OUTPUT_BYTES,
+        metavar="N",
+        help=f"bytes kept per stream (default {DEFAULT_MAX_OUTPUT_BYTES})",
+    )
+    run.add_argument("--no-echo", action="store_true", help="capture output without printing it")
     run.add_argument(
         "argv",
         nargs=argparse.REMAINDER,
@@ -86,6 +123,67 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _format_seconds(ms: int) -> str:
+    return f"{ms / 1000:.2f}s"
+
+
+def _signal_name(signum: int) -> str:
+    try:
+        return signal.Signals(signum).name
+    except ValueError:
+        return f"signal {signum}"
+
+
+def _report_run(result: RunResult) -> None:
+    """Tell the user, on stderr, exactly what happened to the command and its output."""
+    record = result.record
+    lines: list[str] = []
+    elapsed = _format_seconds(record.duration_ms)
+    if result.launch_error is not None:
+        lines.append(f"could not start command: {result.launch_error}")
+    elif result.timed_out:
+        lines.append(f"command timed out after {elapsed} and was terminated")
+    elif result.term_signal is not None:
+        name = _signal_name(result.term_signal)
+        lines.append(f"command was terminated by {name} after {elapsed}")
+    else:
+        lines.append(f"command exited with status {record.exit_code} after {elapsed}")
+
+    for name, truncated, total, text in (
+        ("stdout", record.stdout_truncated, record.stdout_bytes, record.stdout_text),
+        ("stderr", record.stderr_truncated, record.stderr_bytes, record.stderr_text),
+    ):
+        if name in result.incomplete_streams:
+            lines.append(
+                f"{name} was still open after the command exited (a background process may "
+                "hold it); captured output may be incomplete"
+            )
+        elif truncated:
+            kept = len(text.encode("utf-8", errors="replace"))
+            lines.append(f"{name} truncated: kept about {kept} of {total} bytes")
+
+    if result.wrapper_exit_code != ExitCode.SUCCESS and result.launch_error is None:
+        lines.append("diagnosis is not available yet (planned for milestone M6)")
+    for line in lines:
+        sys.stderr.write(f"[runner] {line}\n")
+
+
+def _run(args: argparse.Namespace, command: list[str]) -> int:
+    options = RunOptions(
+        timeout=args.timeout,
+        max_output_bytes=args.max_output_bytes,
+        forward_signals=True,
+    )
+    echo_out = None if args.no_echo else getattr(sys.stdout, "buffer", None)
+    echo_err = None if args.no_echo else getattr(sys.stderr, "buffer", None)
+    # Anything we printed through the text layer must appear before the child's output.
+    sys.stdout.flush()
+    sys.stderr.flush()
+    result = _run_command(command, options, echo_stdout=echo_out, echo_stderr=echo_err)
+    _report_run(result)
+    return result.wrapper_exit_code
+
+
 def _not_implemented(command: str, milestone: str) -> int:
     sys.stderr.write(f"wtf {command}: not implemented yet, planned for milestone {milestone}.\n")
     return ExitCode.NOT_IMPLEMENTED
@@ -105,7 +203,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not command:
             sys.stderr.write("wtf run: no command given (usage: wtf run -- COMMAND [ARG ...])\n")
             return ExitCode.USAGE
-        return _not_implemented("run", "M2")
+        return _run(args, command)
     if args.command == "diagnose":
         return _not_implemented("diagnose", "M6")
     if args.command == "explain":

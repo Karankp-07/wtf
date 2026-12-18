@@ -25,7 +25,7 @@ checked when they are created.
 
 | Type | Rules enforced |
 |------|----------------|
-| `ExecutionRecord` | `started_at` has a timezone; `duration_ms` is not negative |
+| `ExecutionRecord` | `started_at` has a timezone; `duration_ms` and byte counts are not negative |
 | `DiagnosticContext` | byte counts not negative; `parser_name` set |
 | `Remediation` | risk defaults to `unknown`; only `read_only` may skip approval |
 | `Diagnosis` | category and root cause set; rule diagnoses carry a `rule_id`; `confidence_estimate` is within 0 to 1 |
