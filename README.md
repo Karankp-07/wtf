@@ -4,12 +4,14 @@ WTF is a local-first terminal diagnostic and remediation engine that explains fa
 ## Status
 
 Early development, implemented in Python (3.10+). Milestones M0 (skeleton),
-M1 (core types), M2 (subprocess runner) and M3 (log reduction) are done.
+M1 (core types), M2 (subprocess runner), M3 (log reduction) and M4
+(redaction) are done.
 
 * [docs/roadmap.md](docs/roadmap.md): the stage-by-stage plan
 * [docs/cli.md](docs/cli.md): commands and exit codes
 * [docs/runner.md](docs/runner.md): how `wtf run` captures output
 * [docs/parsing.md](docs/parsing.md): how logs are reduced to evidence
+* [docs/privacy.md](docs/privacy.md): what redaction catches and what it can miss
 * [docs/error-handling.md](docs/error-handling.md): core types and error policy
 
 ## Development setup
