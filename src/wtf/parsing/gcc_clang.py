@@ -32,12 +32,12 @@ _LINKER = re.compile(
     r"^(?:\S*[/\\])?(?:ld|ld\.lld|ld\.gold|ld\.bfd|lld|ld64\.lld)(?:\.exe)?: (?P<message>.*)$"
 )
 _LINKER_ROOT = re.compile(
-    r"undefined reference to|undefined symbol|cannot find -l|cannot find|multiple definition of",
+    r"undefined reference to|undefined symbol|cannot find|multiple definition of",
 )
 _MACOS_UNDEFINED = re.compile(r"^Undefined symbols for architecture \S+:")
 _MACOS_LD_SUMMARY = re.compile(r"^ld: symbol\(s\) not found for architecture")
 _BUILD_TOOL = re.compile(
-    r"^(?:g?make|gmake|ninja)(?:\[\d+\])?: (?:\*\*\* .*Error \d+|build stopped)"
+    r"^(?:g?make|ninja)(?:\[\d+\])?: (?:\*\*\* .*Error \d+|build stopped)"
     r"|^FAILED: "
 )
 
@@ -104,7 +104,7 @@ class GccClangParser:
             if message.startswith("error:"):
                 return LineMatch(Priority.ERROR, "linker_error")
 
-        if _LINKER_ROOT.search(line) and "undefined reference to" in line:
+        if "undefined reference to" in line:
             # Older binutils print "main.c:(.text+0x1e): undefined reference to `f'".
             return LineMatch(Priority.ROOT, "linker_error")
 

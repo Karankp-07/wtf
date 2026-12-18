@@ -2,15 +2,21 @@
 
 ## Pipeline
 
+The planned flow for a failed command:
+
 ```
-wtf run -- COMMAND
-  capture    run the command, keep bounded stdout and stderr      (M2, done)
-  privacy    redact likely secrets in the raw output              (M4, done)
-  parsing    reduce the output to evidence                        (M3, done)
-  diagnosis  match rules; optionally ask a local model            (M5, M7)
-  safety     classify the risk of a proposed fix                  (M8)
-  remediate  run an approved fix, then verify the original check  (M9)
+capture    run the command, keep bounded stdout and stderr
+privacy    redact likely secrets in the raw output
+parsing    reduce the output to evidence
+diagnosis  match rules; optionally ask a local model
+safety     classify the risk of a proposed fix
+remediate  run an approved fix, then verify the original check
 ```
+
+Today `wtf run` performs capture only. Privacy and parsing are built and
+tested as libraries and are wired into `wtf run` together with diagnosis
+(milestone M6). Diagnosis, safety and remediation are not built yet; see
+[roadmap.md](roadmap.md).
 
 Redaction runs before reduction, not after: reduction shortens very long
 lines and could cut a secret in half, leaving a fragment no detector
@@ -24,7 +30,7 @@ recognises. See [privacy.md](privacy.md).
 | `wtf.capture` | Starting processes and capturing output; the only package that runs commands | `wtf.core` |
 | `wtf.parsing` | Turning output into a `DiagnosticContext` | `wtf.core` |
 | `wtf.privacy` | Redacting likely secrets | `wtf.core` |
-| `wtf.cli` | Parsing arguments and wiring the packages together; no domain logic | all of the above |
+| `wtf.cli` | Parsing arguments and calling the packages; no domain logic | all of the above |
 
 ## Error policy
 
@@ -45,7 +51,7 @@ WTF uses exceptions, defined in `src/wtf/core/errors.py`.
 
 ## Core types
 
-Defined in `src/wtf/core/models.py`, following Section 7 of the build guide.
+Defined in `src/wtf/core/models.py`.
 All are frozen dataclasses: once built they cannot change, and their rules are
 checked when they are created.
 

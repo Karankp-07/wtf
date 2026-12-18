@@ -1,4 +1,4 @@
-"""Core data contracts (build guide, Section 7).
+"""Core data contracts.
 
 Every module passes these typed objects to the next one instead of loose
 dicts or strings. All classes are frozen: once created, a record cannot be
@@ -35,7 +35,7 @@ class DiagnosisSource(str, Enum):
 
 
 class RiskLevel(str, Enum):
-    """Risk of running a remediation command (Section 13)."""
+    """Risk of running a remediation command."""
 
     READ_ONLY = "read_only"
     MODIFIES_FILES = "modifies_files"
@@ -44,7 +44,7 @@ class RiskLevel(str, Enum):
 
 
 class VerificationStatus(str, Enum):
-    """Outcome of checking whether the original failure is fixed (Section 14)."""
+    """Outcome of checking whether the original failure is fixed."""
 
     PASSED = "passed"
     FAILED = "failed"
@@ -98,7 +98,7 @@ class ExecutionRecord:
 
 @dataclass(frozen=True, slots=True)
 class DiagnosticContext:
-    """Reduced, evidence-preserving view of captured output (Section 9)."""
+    """Reduced, evidence-preserving view of captured output."""
 
     # An in-memory or session reference. Never a path to a raw secret-bearing log.
     original_reference: str
@@ -116,7 +116,7 @@ class DiagnosticContext:
 
     @property
     def reduction_ratio(self) -> float:
-        """1 - reduced/original, as defined in Section 16. 0.0 for empty input."""
+        """1 - reduced bytes / original bytes. 0.0 for empty input."""
         if self.original_bytes == 0:
             return 0.0
         return 1.0 - self.reduced_bytes / self.original_bytes

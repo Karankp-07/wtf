@@ -52,7 +52,7 @@ SMALL_GAP_ENTRIES = 2
 _SUMMARY_RESERVE_BYTES = 120
 
 # The parser with the most matching lines wins; on a tie, the earlier one.
-DEFAULT_PARSERS: tuple[Parser, ...] = (GccClangParser(), PythonTracebackParser(), GitParser())
+PARSERS: tuple[Parser, ...] = (GccClangParser(), PythonTracebackParser(), GitParser())
 _FALLBACK = FallbackParser()
 _DIGITS = re.compile(r"\d+")
 
@@ -77,23 +77,30 @@ class _Entry:
     match: LineMatch | None = None
 
 
-def _choose_parser(lines: Sequence[str], parsers: Sequence[Parser]) -> Parser | None:
+def _choose_parser(
+    lines: Sequence[str], parsers: Sequence[Parser]
+) -> tuple[Parser | None, list[LineMatch | None]]:
+    """The parser matching the most lines, with its match for each line.
+
+    The matches are returned so that lines are not classified a second time.
+    """
     best: Parser | None = None
+    best_matches: list[LineMatch | None] = [None] * len(lines)
     best_score = 0
     for parser in parsers:
-        score = sum(1 for line in lines if parser.classify(line) is not None)
+        matches = [parser.classify(line) for line in lines]
+        score = sum(match is not None for match in matches)
         if score > best_score:
-            best, best_score = parser, score
-    return best
+            best, best_matches, best_score = parser, matches, score
+    return best, best_matches
 
 
-def _classify(line: str, parser: Parser | None) -> LineMatch | None:
-    if parser is not None:
-        match = parser.classify(line)
-        if match is not None:
-            return match
-        if parser.is_context_before(line) or parser.is_context_after(line):
-            return None  # the specific parser claims this line as context
+def _classify(line: str, parser: Parser | None, specific: LineMatch | None) -> LineMatch | None:
+    """Final match for a line: the chosen parser's, else the fallback's."""
+    if specific is not None:
+        return specific
+    if parser is not None and (parser.is_context_before(line) or parser.is_context_after(line)):
+        return None  # the chosen parser claims this line as context
     return _FALLBACK.classify(line)
 
 
@@ -185,7 +192,6 @@ def reduce_log(
     max_bytes: int = DEFAULT_MAX_BYTES,
     source_truncated: bool = False,
     original_bytes: int | None = None,
-    parsers: Sequence[Parser] = DEFAULT_PARSERS,
 ) -> Reduction:
     """Reduce `text` to a DiagnosticContext that fits in about `max_bytes`.
 
@@ -199,21 +205,20 @@ def reduce_log(
     budget = max_bytes - _SUMMARY_RESERVE_BYTES
 
     lines = split_lines(text)
-    parser = _choose_parser(lines, parsers)
-    matches = [_classify(line, parser) for line in lines]
+    parser, specific = _choose_parser(lines, PARSERS)
+    matches = [_classify(line, parser, match) for line, match in zip(lines, specific, strict=True)]
     entries = _collapse(lines, matches)
 
-    def priority_of(index: int) -> Priority:
-        match = entries[index].match
-        assert match is not None
-        return match.priority
+    # Entry index -> its match, for every entry that is a finding.
+    matched: dict[int, LineMatch] = {
+        i: match for i, entry in enumerate(entries) if (match := entry.match) is not None
+    }
 
-    finding_indexes = [i for i, entry in enumerate(entries) if entry.match is not None]
-    errors = sorted(
-        (i for i in finding_indexes if priority_of(i) < Priority.WARNING),
-        key=lambda i: (priority_of(i), i),
-    )
-    warnings = [i for i in finding_indexes if priority_of(i) == Priority.WARNING]
+    def rank(index: int) -> tuple[Priority, int]:
+        return matched[index].priority, index
+
+    errors = sorted((i for i, m in matched.items() if m.priority < Priority.WARNING), key=rank)
+    warnings = [i for i, m in matched.items() if m.priority == Priority.WARNING]
     warning_cap = MAX_WARNINGS_WITH_ERRORS if errors else MAX_WARNINGS_WITHOUT_ERRORS
 
     # Candidates in the order they are offered a place in the budget.
@@ -222,7 +227,7 @@ def reduce_log(
 
     selected: set[int] = set()
     kept: list[int] = []
-    tail_size = TAIL_LINES if finding_indexes else TAIL_LINES_WITHOUT_FINDINGS
+    tail_size = TAIL_LINES if matched else TAIL_LINES_WITHOUT_FINDINGS
     for candidate in candidates:
         if candidate is None:
             region = range(max(0, len(entries) - tail_size), len(entries))
@@ -256,7 +261,7 @@ def reduce_log(
         )
 
     evidence: list[str] = []
-    for index in sorted(kept, key=lambda i: (priority_of(i), i)):
+    for index in sorted(kept, key=rank):
         line = cap_line(entries[index].text)
         if line not in evidence:
             evidence.append(line)
@@ -266,11 +271,11 @@ def reduce_log(
         Finding(
             line_no=entries[i].line_no,
             text=cap_line(entries[i].text),
-            priority=priority_of(i),
-            kind=entries[i].match.kind,  # type: ignore[union-attr]
-            location=entries[i].match.location,  # type: ignore[union-attr]
+            priority=match.priority,
+            kind=match.kind,
+            location=match.location,
         )
-        for i in finding_indexes
+        for i, match in matched.items()
     )
 
     context = DiagnosticContext(

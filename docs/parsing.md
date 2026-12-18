@@ -71,17 +71,10 @@ or when an error line had to be left out. Dropped warnings alone do not set it.
 ## Fixtures
 
 `tests/fixtures/logs/` holds synthetic logs (no real secrets) and
-`manifest.json`, which names the root-cause line each must keep. Current
-results:
-
-| Log | Parser | Bytes in | Bytes out |
-|-----|--------|----------|-----------|
-| many_warnings_one_error.log | gcc_clang | 32698 | 2013 |
-| npm_eresolve.log | fallback | 5490 | 469 |
-| docker_build_failure.log | fallback | 1285 | 562 |
-| other 10 small logs | gcc_clang, python, git, fallback | under 550 | kept whole |
-
-In every fixture the root-cause line is kept and listed as evidence.
+`manifest.json`, which states for each log the parser expected, the root-cause
+line that must be kept and listed as evidence (and ranked first, where that
+matters), other lines that must survive, and for large logs a minimum
+reduction ratio. A fixture that breaks any of these fails the test suite.
 
 ## Known limitations
 

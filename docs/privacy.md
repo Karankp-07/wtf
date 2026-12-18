@@ -66,25 +66,23 @@ command, which is kept in memory only.
 
 ## Order in the pipeline
 
-The guide's architecture diagram places the redactor after the parser. WTF
-redacts the raw output first and reduces it afterwards. This is stricter:
+WTF redacts the raw output first and reduces it afterwards, not the other way
+round. This is stricter:
 reduction shortens very long lines and could cut a secret in half, leaving a
 fragment no detector recognises. Redacting first also means evidence lines
 are already safe.
 
-## Measured results
+## Tests
 
-`tests/fixtures/secrets/cases.json` holds 32 secret cases (40 generated
-secrets) and 33 harmless lines. Current results:
+`tests/fixtures/secrets/cases.json` holds two lists. Positive cases are
+secrets in realistic surroundings: every secret must disappear, the expected
+placeholder must appear, and the surrounding context must survive. Negative
+cases are harmless lines that must come out unchanged. Any miss or false
+alarm fails the test suite.
 
-| Metric | Result |
-|--------|--------|
-| Secrets redacted (recall) | 40 / 40 |
-| Harmless lines changed (false positives) | 0 / 33 |
-
-The detection rules were tuned while this corpus was built, so these numbers
-show that known cases keep working. They are not an independent measure of
-accuracy on real logs.
+The detection rules were tuned while this corpus was built, so passing shows
+that known cases keep working. It is not an independent measure of accuracy
+on real logs.
 
 The repository contains no secret-shaped strings. The corpus stores templates
 such as `{{s}}` with a description (prefix, alphabet, length), and

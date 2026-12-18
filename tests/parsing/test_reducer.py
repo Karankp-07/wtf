@@ -45,7 +45,7 @@ def test_similar_error_lines_are_never_merged() -> None:
 def test_omitted_lines_are_marked() -> None:
     text = "".join(f"step {i} ok\n" for i in range(100)) + "Error: boom\n" + "cleanup\n"
     reduced = reduce_log(text).context.reduced_text
-    assert "lines omitted" in reduced or "similar lines omitted" in reduced
+    assert "[98 similar lines omitted]" in reduced
     assert "Error: boom" in reduced
 
 

@@ -3,7 +3,6 @@
 from wtf.capture.runner import (
     DEFAULT_MAX_OUTPUT_BYTES,
     MIN_MAX_OUTPUT_BYTES,
-    BoundedCapture,
     RunOptions,
     RunResult,
     run_command,
@@ -12,7 +11,6 @@ from wtf.capture.runner import (
 __all__ = [
     "DEFAULT_MAX_OUTPUT_BYTES",
     "MIN_MAX_OUTPUT_BYTES",
-    "BoundedCapture",
     "RunOptions",
     "RunResult",
     "run_command",

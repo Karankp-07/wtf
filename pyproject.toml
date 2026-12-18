@@ -15,6 +15,7 @@ classifiers = [
   "Environment :: Console",
   "License :: OSI Approved :: MIT License",
   "Operating System :: POSIX :: Linux",
+  "Operating System :: Microsoft :: Windows",
   "Programming Language :: Python :: 3",
   "Topic :: Software Development :: Build Tools",
   "Topic :: Utilities",
@@ -26,6 +27,7 @@ Repository = "https://github.com/Karankp-07/wtf"
 [project.optional-dependencies]
 dev = [
   "pytest>=8",
+  "pytest-cov>=5",
   "ruff>=0.6",
   "mypy>=1.10",
 ]
@@ -45,6 +47,18 @@ addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
 filterwarnings = ["error"]
 
+[tool.coverage.run]
+source = ["wtf"]
+branch = true
+# Runs only as `python -m wtf`, in a subprocess that coverage does not follow;
+# tests/test_cli.py exercises it that way.
+omit = ["*/wtf/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"
@@ -55,4 +69,4 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 [tool.mypy]
 python_version = "3.10"
 strict = true
-files = ["src", "scripts"]
+files = ["src", "scripts", "tests"]
