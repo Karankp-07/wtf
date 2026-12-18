@@ -3,7 +3,8 @@
 ## Commands
 
 ```
-wtf run -- COMMAND [ARG...]   Run a command, capture output, diagnose a failure (M2, M6)
+wtf run [OPTIONS] -- COMMAND [ARG...]
+                              Run a command and capture its output (diagnosis in M6)
 wtf diagnose --input FILE     Diagnose a saved log (M6)
 wtf explain --last            Explain the last diagnosis (M6)
 wtf rules list                List loaded rules (M5)
@@ -14,6 +15,7 @@ wtf --help                    Print help
 ```
 
 Place the command after `--` so its own options are not parsed by WTF.
+See [runner.md](runner.md) for `run` options, signals and limitations.
 
 Subcommands that are not built yet print a message naming their milestone and
 exit with code 69. They never report success.
@@ -28,5 +30,14 @@ exit with code 69. They never report success.
 | 69 | Subcommand not implemented in this build |
 | 70 | Internal error |
 
-From M2 on, `wtf run` returns the child process's exit status unchanged. The
-codes above apply only when WTF fails before or instead of running a child.
+`wtf run` returns the command's own exit status. When the command has none
+of its own, it returns:
+
+| Code | Meaning |
+|------|---------|
+| 124 | The command timed out |
+| 126 | The command was found but could not be executed |
+| 127 | The command was not found |
+| 128 + N | The command was killed by signal N (Linux) |
+
+Codes 64 to 70 above apply only when WTF fails before running a command.

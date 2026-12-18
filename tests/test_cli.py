@@ -40,14 +40,63 @@ def test_run_without_command_is_usage_error(argv: list[str]) -> None:
     assert main(argv) == ExitCode.USAGE
 
 
-# Unimplemented subcommands must never pretend to succeed.
-def test_run_is_not_implemented(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["run", "--", "make", "build"]) == ExitCode.NOT_IMPLEMENTED
-    assert "not implemented" in capsys.readouterr().err
+def _py(code: str) -> list[str]:
+    return [sys.executable, "-c", code]
 
 
-def test_run_passes_option_like_args_after_double_dash() -> None:
-    assert main(["run", "--", "ls", "-la", "--color=never"]) == ExitCode.NOT_IMPLEMENTED
+def test_run_returns_child_exit_code(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["run", "--", *_py("import sys; print('hello'); sys.exit(3)")])
+    assert code == 3
+    captured = capsys.readouterr()
+    assert "hello" in captured.out  # echoed live
+    assert "[runner] command exited with status 3" in captured.err
+    assert "M6" in captured.err  # diagnosis honestly reported as not available yet
+
+
+def test_run_success_is_zero(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["run", "--", *_py("pass")]) == ExitCode.SUCCESS
+    assert "status 0" in capsys.readouterr().err
+
+
+def test_run_passes_option_like_args_to_the_child(capsys: pytest.CaptureFixture[str]) -> None:
+    script = "import json, sys; print(json.dumps(sys.argv[1:]))"
+    assert main(["run", "--", *_py(script), "-la", "--color=never", "--"]) == 0
+    assert '["-la", "--color=never", "--"]' in capsys.readouterr().out
+
+
+def test_run_no_echo(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["run", "--no-echo", "--", *_py("print('quiet please')")]) == 0
+    assert "quiet please" not in capsys.readouterr().out
+
+
+def test_run_timeout(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["run", "--timeout", "0.5", "--", *_py("import time; time.sleep(30)")])
+    assert code == ExitCode.TIMEOUT
+    assert "timed out" in capsys.readouterr().err
+
+
+def test_run_reports_truncation(capsys: pytest.CaptureFixture[str]) -> None:
+    script = "import sys; sys.stdout.write('x' * 5000)"
+    argv = ["run", "--no-echo", "--max-output-bytes", "1024", "--", *_py(script)]
+    assert main(argv) == 0
+    assert "stdout truncated" in capsys.readouterr().err
+
+
+def test_run_command_not_found(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["run", "--", "wtf-no-such-command-xyz"]) == ExitCode.COMMAND_NOT_FOUND
+    assert "command not found" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["run", "--timeout", "0", "--", "x"],
+        ["run", "--timeout", "abc", "--", "x"],
+        ["run", "--max-output-bytes", "10", "--", "x"],
+    ],
+)
+def test_run_rejects_bad_options(argv: list[str]) -> None:
+    assert main(argv) == ExitCode.USAGE
 
 
 def test_diagnose_requires_existing_file(tmp_path: Path) -> None:

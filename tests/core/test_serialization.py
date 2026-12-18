@@ -39,6 +39,8 @@ RECORD = ExecutionRecord(
     stderr_text="fatal error: 'fmt/core.h' file not found\né中",
     stdout_truncated=False,
     stderr_truncated=True,
+    stdout_bytes=12,
+    stderr_bytes=90000,
     capture_mode=CaptureMode.PTY,
 )
 

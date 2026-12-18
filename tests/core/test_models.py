@@ -47,6 +47,11 @@ class TestExecutionRecord:
         with pytest.raises(ValidationError, match="timezone"):
             make_record(started_at=datetime(2026, 12, 18, 12, 0))
 
+    @pytest.mark.parametrize("field", ["stdout_bytes", "stderr_bytes"])
+    def test_rejects_negative_byte_counts(self, field: str) -> None:
+        with pytest.raises(ValidationError, match="byte counts"):
+            make_record(**{field: -1})
+
     def test_rejects_negative_duration(self) -> None:
         with pytest.raises(ValidationError, match="duration"):
             make_record(duration_ms=-1)

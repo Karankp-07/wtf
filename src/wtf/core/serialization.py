@@ -175,6 +175,8 @@ def execution_record_to_dict(record: ExecutionRecord) -> JsonDict:
         "stderr_text": record.stderr_text,
         "stdout_truncated": record.stdout_truncated,
         "stderr_truncated": record.stderr_truncated,
+        "stdout_bytes": record.stdout_bytes,
+        "stderr_bytes": record.stderr_bytes,
         "capture_mode": record.capture_mode.value,
     }
 
@@ -195,6 +197,8 @@ def execution_record_from_dict(data: object, path: str = "execution_record") -> 
             stderr_text=r.text("stderr_text", default=""),
             stdout_truncated=r.flag("stdout_truncated", default=False),
             stderr_truncated=r.flag("stderr_truncated", default=False),
+            stdout_bytes=r.integer("stdout_bytes", default=0),
+            stderr_bytes=r.integer("stderr_bytes", default=0),
             capture_mode=r.enum("capture_mode", CaptureMode, CaptureMode.SUBPROCESS),
         ),
     )
