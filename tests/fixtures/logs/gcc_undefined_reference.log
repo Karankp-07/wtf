@@ -1,0 +1,7 @@
+gcc -Wall -c src/main.c -o build/main.o
+gcc -Wall -c src/util.c -o build/util.o
+gcc build/main.o build/util.o -o app
+/usr/bin/ld: build/main.o: in function `main':
+/usr/bin/ld: main.c:(.text+0x1e): undefined reference to `parse_config'
+collect2: error: ld returned 1 exit status
+make: *** [Makefile:8: app] Error 1

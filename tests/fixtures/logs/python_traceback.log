@@ -1,0 +1,7 @@
+$ python app.py
+Starting app...
+Loading configuration from config.toml
+Traceback (most recent call last):
+  File "/home/dev/app/app.py", line 3, in <module>
+    import requests
+ModuleNotFoundError: No module named 'requests'

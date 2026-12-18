@@ -26,6 +26,8 @@ htmlcov/
 # Logs and temporary files
 *.log
 *.tmp
+# ...except the test fixture logs
+!tests/fixtures/**/*.log
 
 # The build guide is kept locally, not in the repo
 *.pdf
