@@ -164,21 +164,22 @@ def test_child_killed_by_signal_reports_128_plus_n() -> None:
 @posix_only
 def test_sigterm_to_wtf_is_forwarded_to_the_child() -> None:
     child = "import time; print('ready', flush=True); time.sleep(30)"
-    wtf = subprocess.Popen(
+    # The with block closes both pipes; the finally kills wtf if an assertion
+    # fails, so leaving the block never waits on a still-running process.
+    with subprocess.Popen(
         [sys.executable, "-m", "wtf", "run", "--", *py(child)],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         stdin=subprocess.DEVNULL,
-    )
-    try:
-        assert wtf.stdout is not None
-        assert wtf.stdout.readline().strip() == b"ready"
-        wtf.send_signal(signal.SIGTERM)
-        assert wtf.wait(timeout=10) == 128 + signal.SIGTERM
-    finally:
-        if wtf.poll() is None:
-            wtf.kill()
-            wtf.wait()
+    ) as wtf:
+        try:
+            assert wtf.stdout is not None
+            assert wtf.stdout.readline().strip() == b"ready"
+            wtf.send_signal(signal.SIGTERM)
+            assert wtf.wait(timeout=10) == 128 + signal.SIGTERM
+        finally:
+            if wtf.poll() is None:
+                wtf.kill()
 
 
 # Arguments and launch errors
