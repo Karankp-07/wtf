@@ -1,0 +1,72 @@
+> npm install
+npm http fetch GET 200 https://registry.npmjs.org/pkg1 6ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg2 7ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg3 8ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg4 9ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg5 10ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg6 11ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg7 12ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg8 13ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg9 14ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg10 15ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg11 16ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg12 17ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg13 18ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg14 19ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg15 20ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg16 21ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg17 22ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg18 23ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg19 24ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg20 25ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg21 26ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg22 27ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg23 28ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg24 29ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg25 30ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg26 31ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg27 32ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg28 33ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg29 34ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg30 35ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg31 36ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg32 37ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg33 38ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg34 39ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg35 40ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg36 41ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg37 42ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg38 43ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg39 44ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg40 45ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg41 46ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg42 47ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg43 48ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg44 49ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg45 50ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg46 51ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg47 52ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg48 53ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg49 54ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg50 55ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg51 56ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg52 57ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg53 58ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg54 59ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg55 60ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg56 61ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg57 62ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg58 63ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg59 64ms (cache hit)
+npm http fetch GET 200 https://registry.npmjs.org/pkg60 65ms (cache hit)
+[....................] 0% idealTree[#...................] 5% idealTree[##..................] 10% idealTree[###.................] 15% idealTree[####................] 20% idealTree[#####...............] 25% idealTree[######..............] 30% idealTree[#######.............] 35% idealTree[########............] 40% idealTree[#########...........] 45% idealTree[##########..........] 50% idealTree[###########.........] 55% idealTree[############........] 60% idealTree[#############.......] 65% idealTree[##############......] 70% idealTree[###############.....] 75% idealTree[################....] 80% idealTree[#################...] 85% idealTree[##################..] 90% idealTree[###################.] 95% idealTree[####################] 100% idealTree
+npm ERR! code ERESOLVE
+npm ERR! ERESOLVE unable to resolve dependency tree
+npm ERR!
+npm ERR! While resolving: my-app@1.0.0
+npm ERR! Found: react@18.2.0
+npm ERR! node_modules/react
+npm ERR!   react@"^18.2.0" from the root project
+npm ERR!
+npm ERR! Could not resolve dependency:
+npm ERR! peer react@"^17.0.0" from legacy-widget@2.1.0

@@ -1,0 +1,9 @@
+mkdir -p build
+gcc -Wall -Werror -Iinclude -c src/util.c -o build/util.o
+gcc -Wall -Werror -Iinclude -c src/main.c -o build/main.o
+In file included from src/main.c:3:
+include/app.h:1:10: fatal error: curl/curl.h: No such file or directory
+    1 | #include <curl/curl.h>
+      |          ^~~~~~~~~~~~~
+compilation terminated.
+make: *** [Makefile:12: build/main.o] Error 1

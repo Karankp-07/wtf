@@ -1,0 +1,610 @@
+ninja: Entering directory `build'
+[1/300] Building C object src/legacy/file1.c.o
+src/legacy/file1.c:11:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   11 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[2/300] Building C object src/legacy/file2.c.o
+src/legacy/file2.c:12:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   12 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[3/300] Building C object src/legacy/file3.c.o
+src/legacy/file3.c:13:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   13 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[4/300] Building C object src/legacy/file4.c.o
+src/legacy/file4.c:14:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   14 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[5/300] Building C object src/legacy/file5.c.o
+src/legacy/file5.c:15:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   15 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[6/300] Building C object src/legacy/file6.c.o
+src/legacy/file6.c:16:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   16 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[7/300] Building C object src/legacy/file7.c.o
+src/legacy/file7.c:17:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   17 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[8/300] Building C object src/legacy/file8.c.o
+src/legacy/file8.c:18:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   18 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[9/300] Building C object src/legacy/file9.c.o
+src/legacy/file9.c:19:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   19 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[10/300] Building C object src/legacy/file10.c.o
+src/legacy/file10.c:20:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   20 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[11/300] Building C object src/legacy/file11.c.o
+src/legacy/file11.c:21:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   21 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[12/300] Building C object src/legacy/file12.c.o
+src/legacy/file12.c:22:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   22 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[13/300] Building C object src/legacy/file13.c.o
+src/legacy/file13.c:23:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   23 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[14/300] Building C object src/legacy/file14.c.o
+src/legacy/file14.c:24:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   24 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[15/300] Building C object src/legacy/file15.c.o
+src/legacy/file15.c:25:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   25 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[16/300] Building C object src/legacy/file16.c.o
+src/legacy/file16.c:26:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   26 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[17/300] Building C object src/legacy/file17.c.o
+src/legacy/file17.c:27:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   27 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[18/300] Building C object src/legacy/file18.c.o
+src/legacy/file18.c:28:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   28 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[19/300] Building C object src/legacy/file19.c.o
+src/legacy/file19.c:29:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   29 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[20/300] Building C object src/legacy/file20.c.o
+src/legacy/file20.c:30:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   30 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[21/300] Building C object src/legacy/file21.c.o
+src/legacy/file21.c:31:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   31 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[22/300] Building C object src/legacy/file22.c.o
+src/legacy/file22.c:32:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   32 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[23/300] Building C object src/legacy/file23.c.o
+src/legacy/file23.c:33:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   33 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[24/300] Building C object src/legacy/file24.c.o
+src/legacy/file24.c:34:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   34 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[25/300] Building C object src/legacy/file25.c.o
+src/legacy/file25.c:35:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   35 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[26/300] Building C object src/legacy/file26.c.o
+src/legacy/file26.c:36:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   36 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[27/300] Building C object src/legacy/file27.c.o
+src/legacy/file27.c:37:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   37 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[28/300] Building C object src/legacy/file28.c.o
+src/legacy/file28.c:38:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   38 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[29/300] Building C object src/legacy/file29.c.o
+src/legacy/file29.c:39:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   39 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[30/300] Building C object src/legacy/file30.c.o
+src/legacy/file30.c:40:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   40 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[31/300] Building C object src/legacy/file31.c.o
+src/legacy/file31.c:41:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   41 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[32/300] Building C object src/legacy/file32.c.o
+src/legacy/file32.c:42:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   42 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[33/300] Building C object src/legacy/file33.c.o
+src/legacy/file33.c:43:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   43 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[34/300] Building C object src/legacy/file34.c.o
+src/legacy/file34.c:44:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   44 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[35/300] Building C object src/legacy/file35.c.o
+src/legacy/file35.c:45:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   45 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[36/300] Building C object src/legacy/file36.c.o
+src/legacy/file36.c:46:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   46 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[37/300] Building C object src/legacy/file37.c.o
+src/legacy/file37.c:47:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   47 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[38/300] Building C object src/legacy/file38.c.o
+src/legacy/file38.c:48:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   48 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[39/300] Building C object src/legacy/file39.c.o
+src/legacy/file39.c:49:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   49 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[40/300] Building C object src/legacy/file40.c.o
+src/legacy/file40.c:50:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   50 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[41/300] Building C object src/legacy/file41.c.o
+src/legacy/file41.c:51:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   51 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[42/300] Building C object src/legacy/file42.c.o
+src/legacy/file42.c:52:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   52 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[43/300] Building C object src/legacy/file43.c.o
+src/legacy/file43.c:53:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   53 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[44/300] Building C object src/legacy/file44.c.o
+src/legacy/file44.c:54:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   54 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[45/300] Building C object src/legacy/file45.c.o
+src/legacy/file45.c:55:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   55 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[46/300] Building C object src/legacy/file46.c.o
+src/legacy/file46.c:56:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   56 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[47/300] Building C object src/legacy/file47.c.o
+src/legacy/file47.c:57:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   57 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[48/300] Building C object src/legacy/file48.c.o
+src/legacy/file48.c:58:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   58 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[49/300] Building C object src/legacy/file49.c.o
+src/legacy/file49.c:59:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   59 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[50/300] Building C object src/legacy/file50.c.o
+src/legacy/file50.c:60:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   60 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[51/300] Building C object src/legacy/file51.c.o
+src/legacy/file51.c:61:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   61 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[52/300] Building C object src/legacy/file52.c.o
+src/legacy/file52.c:62:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   62 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[53/300] Building C object src/legacy/file53.c.o
+src/legacy/file53.c:63:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   63 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[54/300] Building C object src/legacy/file54.c.o
+src/legacy/file54.c:64:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   64 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[55/300] Building C object src/legacy/file55.c.o
+src/legacy/file55.c:65:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   65 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[56/300] Building C object src/legacy/file56.c.o
+src/legacy/file56.c:66:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   66 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[57/300] Building C object src/legacy/file57.c.o
+src/legacy/file57.c:67:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   67 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[58/300] Building C object src/legacy/file58.c.o
+src/legacy/file58.c:68:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   68 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[59/300] Building C object src/legacy/file59.c.o
+src/legacy/file59.c:69:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   69 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[60/300] Building C object src/legacy/file60.c.o
+src/legacy/file60.c:70:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   70 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[61/300] Building C object src/legacy/file61.c.o
+src/legacy/file61.c:71:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   71 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[62/300] Building C object src/legacy/file62.c.o
+src/legacy/file62.c:72:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   72 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[63/300] Building C object src/legacy/file63.c.o
+src/legacy/file63.c:73:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   73 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[64/300] Building C object src/legacy/file64.c.o
+src/legacy/file64.c:74:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   74 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[65/300] Building C object src/legacy/file65.c.o
+src/legacy/file65.c:75:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   75 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[66/300] Building C object src/legacy/file66.c.o
+src/legacy/file66.c:76:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   76 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[67/300] Building C object src/legacy/file67.c.o
+src/legacy/file67.c:77:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   77 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[68/300] Building C object src/legacy/file68.c.o
+src/legacy/file68.c:78:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   78 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[69/300] Building C object src/legacy/file69.c.o
+src/legacy/file69.c:79:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   79 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[70/300] Building C object src/legacy/file70.c.o
+src/legacy/file70.c:80:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   80 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[71/300] Building C object src/legacy/file71.c.o
+src/legacy/file71.c:81:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   81 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[72/300] Building C object src/legacy/file72.c.o
+src/legacy/file72.c:82:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   82 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[73/300] Building C object src/legacy/file73.c.o
+src/legacy/file73.c:83:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   83 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[74/300] Building C object src/legacy/file74.c.o
+src/legacy/file74.c:84:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   84 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[75/300] Building C object src/legacy/file75.c.o
+src/legacy/file75.c:85:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   85 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[76/300] Building C object src/legacy/file76.c.o
+src/legacy/file76.c:86:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   86 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[77/300] Building C object src/legacy/file77.c.o
+src/legacy/file77.c:87:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   87 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[78/300] Building C object src/legacy/file78.c.o
+src/legacy/file78.c:88:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   88 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[79/300] Building C object src/legacy/file79.c.o
+src/legacy/file79.c:89:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   89 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[80/300] Building C object src/legacy/file80.c.o
+src/legacy/file80.c:90:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   90 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[81/300] Building C object src/legacy/file81.c.o
+src/legacy/file81.c:91:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   91 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[82/300] Building C object src/legacy/file82.c.o
+src/legacy/file82.c:92:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   92 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[83/300] Building C object src/legacy/file83.c.o
+src/legacy/file83.c:93:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   93 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[84/300] Building C object src/legacy/file84.c.o
+src/legacy/file84.c:94:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   94 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[85/300] Building C object src/legacy/file85.c.o
+src/legacy/file85.c:95:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   95 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[86/300] Building C object src/legacy/file86.c.o
+src/legacy/file86.c:96:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   96 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[87/300] Building C object src/legacy/file87.c.o
+src/legacy/file87.c:97:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   97 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[88/300] Building C object src/legacy/file88.c.o
+src/legacy/file88.c:98:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   98 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[89/300] Building C object src/legacy/file89.c.o
+src/legacy/file89.c:99:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+   99 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[90/300] Building C object src/legacy/file90.c.o
+src/legacy/file90.c:100:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  100 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[91/300] Building C object src/legacy/file91.c.o
+src/legacy/file91.c:101:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  101 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[92/300] Building C object src/legacy/file92.c.o
+src/legacy/file92.c:102:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  102 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[93/300] Building C object src/legacy/file93.c.o
+src/legacy/file93.c:103:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  103 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[94/300] Building C object src/legacy/file94.c.o
+src/legacy/file94.c:104:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  104 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[95/300] Building C object src/legacy/file95.c.o
+src/legacy/file95.c:105:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  105 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[96/300] Building C object src/legacy/file96.c.o
+src/legacy/file96.c:106:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  106 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[97/300] Building C object src/legacy/file97.c.o
+src/legacy/file97.c:107:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  107 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[98/300] Building C object src/legacy/file98.c.o
+src/legacy/file98.c:108:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  108 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[99/300] Building C object src/legacy/file99.c.o
+src/legacy/file99.c:109:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  109 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[100/300] Building C object src/legacy/file100.c.o
+src/legacy/file100.c:110:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  110 |     int n = big_value();
+      |             ^~~~~~~~~~~
+FAILED: src/net/socket.c.o
+src/net/socket.c: In function 'open_socket':
+src/net/socket.c:210:18: error: too few arguments to function 'connect_to'
+  210 |     int fd = connect_to(host);
+      |              ^~~~~~~~~~
+src/net/connect.h:4:5: note: declared here
+    4 | int connect_to(const char *host, int port);
+      |     ^~~~~~~~~~
+[101/300] Building C object src/legacy/file101.c.o
+src/legacy/file101.c:111:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  111 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[102/300] Building C object src/legacy/file102.c.o
+src/legacy/file102.c:112:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  112 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[103/300] Building C object src/legacy/file103.c.o
+src/legacy/file103.c:113:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  113 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[104/300] Building C object src/legacy/file104.c.o
+src/legacy/file104.c:114:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  114 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[105/300] Building C object src/legacy/file105.c.o
+src/legacy/file105.c:115:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  115 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[106/300] Building C object src/legacy/file106.c.o
+src/legacy/file106.c:116:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  116 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[107/300] Building C object src/legacy/file107.c.o
+src/legacy/file107.c:117:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  117 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[108/300] Building C object src/legacy/file108.c.o
+src/legacy/file108.c:118:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  118 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[109/300] Building C object src/legacy/file109.c.o
+src/legacy/file109.c:119:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  119 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[110/300] Building C object src/legacy/file110.c.o
+src/legacy/file110.c:120:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  120 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[111/300] Building C object src/legacy/file111.c.o
+src/legacy/file111.c:121:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  121 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[112/300] Building C object src/legacy/file112.c.o
+src/legacy/file112.c:122:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  122 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[113/300] Building C object src/legacy/file113.c.o
+src/legacy/file113.c:123:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  123 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[114/300] Building C object src/legacy/file114.c.o
+src/legacy/file114.c:124:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  124 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[115/300] Building C object src/legacy/file115.c.o
+src/legacy/file115.c:125:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  125 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[116/300] Building C object src/legacy/file116.c.o
+src/legacy/file116.c:126:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  126 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[117/300] Building C object src/legacy/file117.c.o
+src/legacy/file117.c:127:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  127 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[118/300] Building C object src/legacy/file118.c.o
+src/legacy/file118.c:128:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  128 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[119/300] Building C object src/legacy/file119.c.o
+src/legacy/file119.c:129:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  129 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[120/300] Building C object src/legacy/file120.c.o
+src/legacy/file120.c:130:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  130 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[121/300] Building C object src/legacy/file121.c.o
+src/legacy/file121.c:131:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  131 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[122/300] Building C object src/legacy/file122.c.o
+src/legacy/file122.c:132:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  132 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[123/300] Building C object src/legacy/file123.c.o
+src/legacy/file123.c:133:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  133 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[124/300] Building C object src/legacy/file124.c.o
+src/legacy/file124.c:134:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  134 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[125/300] Building C object src/legacy/file125.c.o
+src/legacy/file125.c:135:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  135 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[126/300] Building C object src/legacy/file126.c.o
+src/legacy/file126.c:136:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  136 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[127/300] Building C object src/legacy/file127.c.o
+src/legacy/file127.c:137:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  137 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[128/300] Building C object src/legacy/file128.c.o
+src/legacy/file128.c:138:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  138 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[129/300] Building C object src/legacy/file129.c.o
+src/legacy/file129.c:139:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  139 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[130/300] Building C object src/legacy/file130.c.o
+src/legacy/file130.c:140:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  140 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[131/300] Building C object src/legacy/file131.c.o
+src/legacy/file131.c:141:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  141 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[132/300] Building C object src/legacy/file132.c.o
+src/legacy/file132.c:142:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  142 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[133/300] Building C object src/legacy/file133.c.o
+src/legacy/file133.c:143:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  143 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[134/300] Building C object src/legacy/file134.c.o
+src/legacy/file134.c:144:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  144 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[135/300] Building C object src/legacy/file135.c.o
+src/legacy/file135.c:145:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  145 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[136/300] Building C object src/legacy/file136.c.o
+src/legacy/file136.c:146:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  146 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[137/300] Building C object src/legacy/file137.c.o
+src/legacy/file137.c:147:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  147 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[138/300] Building C object src/legacy/file138.c.o
+src/legacy/file138.c:148:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  148 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[139/300] Building C object src/legacy/file139.c.o
+src/legacy/file139.c:149:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  149 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[140/300] Building C object src/legacy/file140.c.o
+src/legacy/file140.c:150:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  150 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[141/300] Building C object src/legacy/file141.c.o
+src/legacy/file141.c:151:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  151 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[142/300] Building C object src/legacy/file142.c.o
+src/legacy/file142.c:152:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  152 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[143/300] Building C object src/legacy/file143.c.o
+src/legacy/file143.c:153:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  153 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[144/300] Building C object src/legacy/file144.c.o
+src/legacy/file144.c:154:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  154 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[145/300] Building C object src/legacy/file145.c.o
+src/legacy/file145.c:155:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  155 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[146/300] Building C object src/legacy/file146.c.o
+src/legacy/file146.c:156:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  156 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[147/300] Building C object src/legacy/file147.c.o
+src/legacy/file147.c:157:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  157 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[148/300] Building C object src/legacy/file148.c.o
+src/legacy/file148.c:158:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  158 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[149/300] Building C object src/legacy/file149.c.o
+src/legacy/file149.c:159:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  159 |     int n = big_value();
+      |             ^~~~~~~~~~~
+[150/300] Building C object src/legacy/file150.c.o
+src/legacy/file150.c:160:5: warning: implicit conversion loses integer precision [-Wshorten-64-to-32]
+  160 |     int n = big_value();
+      |             ^~~~~~~~~~~
+ninja: build stopped: subcommand failed.

@@ -1,0 +1,2 @@
+# Keep fixture files byte-for-byte identical on every platform.
+tests/fixtures/** -text
