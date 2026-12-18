@@ -3,9 +3,10 @@ WTF is a local-first terminal diagnostic and remediation engine that explains fa
 
 ## Status
 
-Early development, implemented in Python (3.10+). Milestone M0 (skeleton) is
-done. See [docs/roadmap.md](docs/roadmap.md) for the stage-by-stage plan and
-[docs/cli.md](docs/cli.md) for commands and exit codes.
+Early development, implemented in Python (3.10+). Milestones M0 (skeleton) and M1
+(core types) are done. See [docs/roadmap.md](docs/roadmap.md) for the stage-by-stage plan and
+[docs/cli.md](docs/cli.md) for commands and exit codes, and
+[docs/error-handling.md](docs/error-handling.md) for the core types and error policy.
 
 ## Development setup
 

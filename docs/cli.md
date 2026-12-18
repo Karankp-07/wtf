@@ -24,6 +24,7 @@ exit with code 69. They never report success.
 |------|---------|
 | 0 | Success |
 | 64 | Usage error: unknown option, missing argument, or no subcommand |
+| 65 | Malformed input data (log, rule file, model output) |
 | 69 | Subcommand not implemented in this build |
 | 70 | Internal error |
 

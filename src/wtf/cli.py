@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import NoReturn
 
 from wtf import __version__
+from wtf.core.errors import WtfError
 from wtf.core.exit_codes import ExitCode
 
 DESCRIPTION = (
@@ -121,10 +122,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     return ExitCode.USAGE
 
 
-def entrypoint() -> None:
+def run_guarded(argv: Sequence[str] | None = None) -> int:
+    """Run main() and apply the error policy in wtf.core.errors."""
     try:
-        code = main()
-    except Exception as exc:  # last-resort guard; never show a raw traceback
+        return main(argv)
+    except WtfError as exc:
+        # Expected failure: its message is written to be safe to show.
+        sys.stderr.write(f"wtf: error: {exc}\n")
+        return exc.exit_code
+    except Exception as exc:  # a bug; report the type only, never a traceback or data
         sys.stderr.write(f"wtf: internal error: {exc.__class__.__name__}\n")
-        code = ExitCode.INTERNAL
-    sys.exit(int(code))
+        return ExitCode.INTERNAL
+
+
+def entrypoint() -> None:
+    sys.exit(int(run_guarded()))

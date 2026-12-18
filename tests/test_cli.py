@@ -80,3 +80,32 @@ def test_module_entrypoint_returns_exit_code() -> None:
         [sys.executable, "-m", "wtf", "doctor"], capture_output=True, text=True, check=False
     )
     assert result.returncode == ExitCode.NOT_IMPLEMENTED
+
+
+def test_wtf_error_maps_to_its_exit_code(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from wtf import cli
+    from wtf.core.errors import SchemaError
+
+    def fail(_argv: object) -> int:
+        raise SchemaError("rules.git.match", "expected an object")
+
+    monkeypatch.setattr(cli, "main", fail)
+    assert cli.run_guarded([]) == ExitCode.DATA_ERROR
+    assert "rules.git.match" in capsys.readouterr().err
+
+
+def test_unexpected_exception_is_internal_error_without_details(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from wtf import cli
+
+    def crash(_argv: object) -> int:
+        raise RuntimeError("token=ghp_SECRET")
+
+    monkeypatch.setattr(cli, "main", crash)
+    assert cli.run_guarded([]) == ExitCode.INTERNAL
+    err = capsys.readouterr().err
+    assert "RuntimeError" in err
+    assert "ghp_SECRET" not in err
