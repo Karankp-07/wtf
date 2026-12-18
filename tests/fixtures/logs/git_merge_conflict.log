@@ -1,0 +1,7 @@
+$ git pull origin main
+From github.com:example/project
+ * branch            main       -> FETCH_HEAD
+Auto-merging README.md
+Auto-merging src/config.py
+CONFLICT (content): Merge conflict in src/config.py
+Automatic merge failed; fix conflicts and then commit the result.

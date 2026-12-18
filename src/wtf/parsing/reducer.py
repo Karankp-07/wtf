@@ -31,6 +31,8 @@ from wtf.core.models import DiagnosticContext
 from wtf.parsing.base import Finding, LineMatch, Parser, Priority
 from wtf.parsing.fallback import FallbackParser
 from wtf.parsing.gcc_clang import GccClangParser
+from wtf.parsing.git import GitParser
+from wtf.parsing.python_traceback import PythonTracebackParser
 from wtf.parsing.text import cap_line, split_lines
 
 DEFAULT_MAX_BYTES = 12 * 1024
@@ -49,7 +51,8 @@ TAIL_LINES_WITHOUT_FINDINGS = 40
 SMALL_GAP_ENTRIES = 2
 _SUMMARY_RESERVE_BYTES = 120
 
-DEFAULT_PARSERS: tuple[Parser, ...] = (GccClangParser(),)
+# The parser with the most matching lines wins; on a tie, the earlier one.
+DEFAULT_PARSERS: tuple[Parser, ...] = (GccClangParser(), PythonTracebackParser(), GitParser())
 _FALLBACK = FallbackParser()
 _DIGITS = re.compile(r"\d+")
 

@@ -45,6 +45,8 @@ def test_fixture(name: str) -> None:
         if spec.get("first_evidence"):
             assert context.evidence_lines[0] == root
 
+    for line in spec.get("evidence_contains", []):
+        assert line in context.evidence_lines, line
     for text in spec.get("reduced_contains", []):
         assert text in context.reduced_text, text
     for text in spec.get("reduced_excludes", []):
