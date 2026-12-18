@@ -1,30 +1,74 @@
 {
   "_about": "Expected parser results for each synthetic log. root_cause is the line that must survive reduction and appear as evidence; first_evidence, when set, must be ranked first.",
+  "clang_errors_color.log": {
+    "parser": "gcc_clang",
+    "root_cause": "src/parser.c:42:5: error: use of undeclared identifier 'tokn'",
+    "first_evidence": true,
+    "reduced_contains": [
+      "   42 |     tokn = next_token(p);"
+    ],
+    "reduced_excludes": [
+      "\u001b["
+    ]
+  },
+  "docker_build_failure.log": {
+    "parser": "fallback",
+    "root_cause": "#7 1.204 ERROR: No matching distribution found for flask==99.0",
+    "reduced_contains": [
+      "#7 [3/4] RUN pip install -r requirements.txt"
+    ]
+  },
   "gcc_missing_header.log": {
     "parser": "gcc_clang",
     "root_cause": "include/app.h:1:10: fatal error: curl/curl.h: No such file or directory",
     "first_evidence": true,
-    "reduced_contains": ["In file included from src/main.c:3:", "    1 | #include <curl/curl.h>"],
-    "not_evidence": ["gcc -Wall -Werror -Iinclude -c src/main.c -o build/main.o"]
+    "reduced_contains": [
+      "In file included from src/main.c:3:",
+      "    1 | #include <curl/curl.h>"
+    ],
+    "not_evidence": [
+      "gcc -Wall -Werror -Iinclude -c src/main.c -o build/main.o"
+    ]
   },
   "gcc_undefined_reference.log": {
     "parser": "gcc_clang",
     "root_cause": "/usr/bin/ld: main.c:(.text+0x1e): undefined reference to `parse_config'",
     "first_evidence": true,
-    "reduced_contains": ["/usr/bin/ld: build/main.o: in function `main':"],
-    "not_evidence": ["/usr/bin/ld: build/main.o: in function `main':"]
+    "reduced_contains": [
+      "/usr/bin/ld: build/main.o: in function `main':"
+    ],
+    "not_evidence": [
+      "/usr/bin/ld: build/main.o: in function `main':"
+    ]
+  },
+  "git_auth_failure.log": {
+    "parser": "git",
+    "root_cause": "git@github.com: Permission denied (publickey).",
+    "first_evidence": true,
+    "reduced_contains": [
+      "and the repository exists."
+    ]
+  },
+  "git_merge_conflict.log": {
+    "parser": "git",
+    "root_cause": "CONFLICT (content): Merge conflict in src/config.py",
+    "first_evidence": true
+  },
+  "git_push_rejected.log": {
+    "parser": "git",
+    "root_cause": " ! [rejected]        main -> main (non-fast-forward)",
+    "first_evidence": true,
+    "reduced_contains": [
+      "hint: use 'git pull' before pushing again."
+    ],
+    "not_evidence": [
+      "hint: Updates were rejected because the tip of your current branch is behind"
+    ]
   },
   "ld_cannot_find_library.log": {
     "parser": "gcc_clang",
     "root_cause": "/usr/bin/ld: cannot find -lmissing: No such file or directory",
     "first_evidence": true
-  },
-  "clang_errors_color.log": {
-    "parser": "gcc_clang",
-    "root_cause": "src/parser.c:42:5: error: use of undeclared identifier 'tokn'",
-    "first_evidence": true,
-    "reduced_contains": ["   42 |     tokn = next_token(p);"],
-    "reduced_excludes": ["\u001b["]
   },
   "many_warnings_one_error.log": {
     "parser": "gcc_clang",
@@ -37,32 +81,50 @@
     ],
     "min_reduction_ratio": 0.8
   },
-  "npm_eresolve.log": {
-    "parser": "fallback",
-    "root_cause": "npm ERR! ERESOLVE unable to resolve dependency tree",
-    "reduced_contains": ["[####################] 100% idealTree", "npm ERR! peer react@\"^17.0.0\" from legacy-widget@2.1.0"],
-    "reduced_excludes": ["pkg30 "],
-    "not_evidence": ["npm ERR!"],
-    "min_reduction_ratio": 0.8
-  },
-  "python_traceback.log": {
-    "parser": "fallback",
-    "root_cause": "ModuleNotFoundError: No module named 'requests'",
-    "reduced_contains": ["  File \"/home/dev/app/app.py\", line 3, in <module>"]
-  },
-  "git_push_rejected.log": {
-    "parser": "fallback",
-    "root_cause": " ! [rejected]        main -> main (non-fast-forward)",
-    "first_evidence": true
-  },
-  "docker_build_failure.log": {
-    "parser": "fallback",
-    "root_cause": "#7 1.204 ERROR: No matching distribution found for flask==99.0",
-    "reduced_contains": ["#7 [3/4] RUN pip install -r requirements.txt"]
-  },
   "no_errors.log": {
     "parser": "fallback",
     "root_cause": null,
-    "reduced_contains": ["Tests: 2 passed, 0 failed"]
+    "reduced_contains": [
+      "Tests: 2 passed, 0 failed"
+    ]
+  },
+  "npm_eresolve.log": {
+    "parser": "fallback",
+    "root_cause": "npm ERR! ERESOLVE unable to resolve dependency tree",
+    "reduced_contains": [
+      "[####################] 100% idealTree",
+      "npm ERR! peer react@\"^17.0.0\" from legacy-widget@2.1.0"
+    ],
+    "reduced_excludes": [
+      "pkg30 "
+    ],
+    "not_evidence": [
+      "npm ERR!"
+    ],
+    "min_reduction_ratio": 0.8
+  },
+  "python_chained_exception.log": {
+    "parser": "python",
+    "root_cause": "KeyError: 'database'",
+    "first_evidence": true,
+    "evidence_contains": [
+      "app.errors.ConfigError: missing database section"
+    ],
+    "reduced_contains": [
+      "During handling of the above exception, another exception occurred:",
+      "  File \"/home/dev/app/config.py\", line 14, in load"
+    ]
+  },
+  "python_traceback.log": {
+    "parser": "python",
+    "root_cause": "ModuleNotFoundError: No module named 'requests'",
+    "first_evidence": true,
+    "reduced_contains": [
+      "Traceback (most recent call last):",
+      "  File \"/home/dev/app/app.py\", line 3, in <module>"
+    ],
+    "not_evidence": [
+      "Traceback (most recent call last):"
+    ]
   }
 }

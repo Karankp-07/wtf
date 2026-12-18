@@ -1,8 +1,11 @@
 import pytest
 
+from wtf.parsing import reduce_log
 from wtf.parsing.base import Priority, SourceLocation
 from wtf.parsing.fallback import FallbackParser
 from wtf.parsing.gcc_clang import GccClangParser
+from wtf.parsing.git import GitParser
+from wtf.parsing.python_traceback import PythonTracebackParser
 from wtf.parsing.text import MAX_LINE_CHARS, cap_line, clean_line, split_lines
 
 gcc = GccClangParser()
@@ -192,3 +195,132 @@ class TestFallback:
     )
     def test_not_problems(self, line: str) -> None:
         assert fallback.classify(line) is None
+
+
+class TestPython:
+    python = PythonTracebackParser()
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "ModuleNotFoundError: No module named 'requests'",
+            "KeyError: 'database'",
+            "app.errors.ConfigError: missing database section",
+            "json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+            "KeyboardInterrupt",
+            "SystemExit: 2",
+        ],
+    )
+    def test_exception_lines_are_root_causes(self, line: str) -> None:
+        match = self.python.classify(line)
+        assert match is not None
+        assert match.priority == Priority.ROOT
+
+    def test_pytest_error_line(self) -> None:
+        match = self.python.classify("E       AssertionError: assert 1 == 2")
+        assert match is not None
+        assert match.priority == Priority.ERROR
+
+    def test_warning_has_location(self) -> None:
+        match = self.python.classify("app/main.py:7: DeprecationWarning: use new_api()")
+        assert match is not None
+        assert match.priority == Priority.WARNING
+        assert match.location == SourceLocation("app/main.py", 7)
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "Traceback (most recent call last):",
+            '  File "/x/app.py", line 3, in <module>',
+            "  Error: an indented message is not an exception line",
+            "Error: plain text",
+            "ValueError in the middle of a sentence",
+        ],
+    )
+    def test_not_findings(self, line: str) -> None:
+        assert self.python.classify(line) is None
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "Traceback (most recent call last):",
+            '  File "/x/app.py", line 3, in <module>',
+            "    import requests",
+            "           ~~~~^^^^",
+            "During handling of the above exception, another exception occurred:",
+            "The above exception was the direct cause of the following exception:",
+        ],
+    )
+    def test_context_before(self, line: str) -> None:
+        assert self.python.is_context_before(line)
+
+
+class TestGit:
+    git = GitParser()
+
+    @pytest.mark.parametrize(
+        ("line", "kind"),
+        [
+            (" ! [rejected]        main -> main (non-fast-forward)", "git_push_rejected"),
+            (" ! [remote rejected] main -> main (pre-receive hook declined)", "git_push_rejected"),
+            ("CONFLICT (content): Merge conflict in src/a.py", "git_merge_conflict"),
+            ("CONFLICT (modify/delete): b.txt deleted in HEAD", "git_merge_conflict"),
+            ("git@github.com: Permission denied (publickey).", "git_auth"),
+            ("fatal: not a git repository (or any of the parent directories): .git", "git_fatal"),
+            ("error: pathspec 'feature' did not match any file(s) known to git", "git_error"),
+            ("error: src refspec main does not match any", "git_error"),
+            (
+                "error: Your local changes to the following files would be overwritten by merge:",
+                "git_error",
+            ),
+        ],
+    )
+    def test_root_causes(self, line: str, kind: str) -> None:
+        match = self.git.classify(line)
+        assert match is not None
+        assert match.priority == Priority.ROOT
+        assert match.kind == kind
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "error: failed to push some refs to 'github.com:x/y.git'",
+            "fatal: Could not read from remote repository.",
+            "Automatic merge failed; fix conflicts and then commit the result.",
+        ],
+    )
+    def test_consequences(self, line: str) -> None:
+        match = self.git.classify(line)
+        assert match is not None
+        assert match.priority == Priority.GENERIC_ERROR
+
+    def test_remote_error(self) -> None:
+        match = self.git.classify("remote: error: GH006: Protected branch update failed")
+        assert match is not None
+        assert match.priority == Priority.ERROR
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "error: could not compile `app` due to 2 previous errors",  # cargo, not git
+            "hint: Updates were rejected because the tip of your branch is behind",
+            "Auto-merging src/a.py",
+        ],
+    )
+    def test_not_findings(self, line: str) -> None:
+        assert self.git.classify(line) is None
+
+    @pytest.mark.parametrize("line", ["hint: use 'git pull'", "\tsrc/a.py", "Aborting"])
+    def test_context_after(self, line: str) -> None:
+        assert self.git.is_context_after(line)
+
+
+def test_cargo_error_log_is_not_claimed_by_git() -> None:
+    text = (
+        "   Compiling app v0.1.0\n"
+        "error[E0425]: cannot find value `x` in this scope\n"
+        "error: could not compile `app` due to 1 previous error\n"
+    )
+    context = reduce_log(text).context
+    assert context.parser_name == "fallback"
+    assert "error[E0425]: cannot find value `x` in this scope" in context.evidence_lines
