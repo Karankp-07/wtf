@@ -65,11 +65,12 @@ class TestDiagnosticContext:
     def test_reduction_ratio_of_empty_input_is_zero(self) -> None:
         assert DiagnosticContext("mem:1", "", (), "fallback").reduction_ratio == 0.0
 
-    @pytest.mark.parametrize("field", ["original_bytes", "reduced_bytes"])
-    def test_rejects_negative_byte_counts(self, field: str) -> None:
-        kwargs = {"original_bytes": 10, "reduced_bytes": 5, field: -1}
+    @pytest.mark.parametrize(("original", "reduced"), [(-1, 5), (10, -1)])
+    def test_rejects_negative_byte_counts(self, original: int, reduced: int) -> None:
         with pytest.raises(ValidationError):
-            DiagnosticContext("mem:1", "", (), "fallback", **kwargs)
+            DiagnosticContext(
+                "mem:1", "", (), "fallback", original_bytes=original, reduced_bytes=reduced
+            )
 
     def test_requires_parser_name(self) -> None:
         with pytest.raises(ValidationError, match="parser_name"):
@@ -116,8 +117,7 @@ class TestDiagnosis:
         with pytest.raises(ValidationError, match="confidence"):
             Diagnosis("x", "y", (), source=DiagnosisSource.LOCAL_LLM, confidence_estimate=value)
 
-    @pytest.mark.parametrize("field", ["category", "root_cause"])
-    def test_rejects_empty_text(self, field: str) -> None:
-        kwargs = {"category": "git", "root_cause": "cause", field: ""}
+    @pytest.mark.parametrize(("category", "root_cause"), [("", "cause"), ("git", "")])
+    def test_rejects_empty_text(self, category: str, root_cause: str) -> None:
         with pytest.raises(ValidationError):
-            Diagnosis(evidence=(), rule_id="git.x", **kwargs)
+            Diagnosis(category, root_cause, (), rule_id="git.x")

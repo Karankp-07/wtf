@@ -1,4 +1,4 @@
-"""Privacy and redaction (build guide Section 10, milestone M4)."""
+"""Privacy and redaction."""
 
 from wtf.privacy.redactor import (
     RedactionConfig,

@@ -67,15 +67,17 @@ exit with code 69; see [docs/cli.md](docs/cli.md).
 pip install -e ".[dev]"
 ruff check . && ruff format --check .
 mypy
-pytest
+pytest --cov
 ```
 
-CI runs the same checks on every push and pull request.
+CI runs the same checks on every push and pull request, and fails if branch
+coverage drops below 90%.
 
-Development tools: pytest (tests), ruff (lint and format), mypy (strict type
-checking). Runtime dependencies are added only with a stated reason; the
-likely next ones are a TOML reader for Python 3.10 (configuration) and an
-HTTP client for the local model, if the standard library proves insufficient.
+Development tools: pytest and pytest-cov (tests and coverage), ruff (lint
+and format), mypy (strict type checking). Runtime dependencies are added only
+with a stated reason; the likely next ones are a TOML reader for Python 3.10
+(configuration) and an HTTP client for the local model, if the standard
+library proves insufficient.
 
 Two helper scripts show the pipeline stages on any file:
 

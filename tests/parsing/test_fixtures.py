@@ -1,7 +1,7 @@
 """Evidence retention on the fixture corpus (tests/fixtures/logs/manifest.json).
 
-The main rule of Section 9: a smaller output that loses the root-cause line
-is a regression.
+The main rule: a smaller output that loses the root-cause line is a
+regression.
 """
 
 import json

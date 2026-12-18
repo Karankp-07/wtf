@@ -1,4 +1,4 @@
-"""Subprocess runner (build guide Section 8, milestone M2).
+"""Subprocess runner.
 
 How it works:
 
@@ -144,8 +144,6 @@ class RunResult:
     # Set when the command could not be started at all.
     launch_error: str | None = None
     launch_error_code: ExitCode | None = None
-    # Number of Ctrl-C presses WTF received while the command ran.
-    interrupts: int = 0
     # Streams still open after the child exited (held by a background process).
     incomplete_streams: tuple[str, ...] = field(default_factory=tuple)
 
@@ -369,6 +367,5 @@ def run_command(
         ),
         timed_out=timed_out,
         term_signal=term_signal,
-        interrupts=forwarder.interrupts,
         incomplete_streams=tuple(incomplete),
     )

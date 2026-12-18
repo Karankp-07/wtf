@@ -1,4 +1,4 @@
-"""Process correctness tests (build guide Section 8)."""
+"""Process correctness tests for the subprocess runner."""
 
 import io
 import json

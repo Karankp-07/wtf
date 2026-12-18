@@ -168,7 +168,7 @@ def test_missing_risk_defaults_to_unknown() -> None:
 
 
 def test_llm_style_response_parses() -> None:
-    # The example response from Section 12 of the build guide.
+    # The shape a local model is asked to return.
     data = {
         "category": "dependency_error",
         "root_cause": "A required dependency appears unavailable.",

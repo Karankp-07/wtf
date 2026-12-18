@@ -1,4 +1,4 @@
-"""Redact likely secrets from text and execution records (build guide Section 10).
+"""Redact likely secrets from text and execution records.
 
 WTF redacts likely secrets before inference and before anything is stored.
 Detection is pattern-based: it reduces exposure but cannot guarantee that
@@ -110,10 +110,6 @@ def _resolve(spans: Iterable[Span]) -> list[Span]:
 class Redactor:
     def __init__(self, config: RedactionConfig | None = None) -> None:
         self._config = config or RedactionConfig()
-
-    @property
-    def config(self) -> RedactionConfig:
-        return self._config
 
     def _spans(self, text: str) -> Iterable[Span]:
         yield from detectors.known_formats(text)

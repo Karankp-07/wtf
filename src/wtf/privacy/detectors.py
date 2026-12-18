@@ -104,7 +104,7 @@ def known_formats(text: str) -> Iterator[Span]:
 # Values that are clearly not secrets: empty, masked, variables, templates.
 _PLACEHOLDER = re.compile(
     r"^(?:|\*+|x{3,}|X{3,}|<[^>]*>|\$\{?[\w.-]*\}?|%\(?\w*\)?[sd]|\{\{.*\}\}|\{[\w.]*\}"
-    r"|null|none|nil|true|false|undefined|redacted|\[REDACTED_[A-Z_]+\]|\d{1,7})$",
+    r"|null|none|nil|true|false|undefined|redacted|\d{1,7})$",
     re.IGNORECASE,
 )
 
@@ -116,8 +116,8 @@ def _is_placeholder(value: str) -> bool:
 def _value_span(match: re.Match[str], label: str, group: str = "value") -> Span | None:
     value = match.group(group)
     stripped = value.rstrip()
-    # "[REDACTED_" also covers a placeholder cut short by a value pattern, which
-    # keeps redaction stable when it runs twice.
+    # Values that are already placeholders, including ones a value pattern cut
+    # short, are skipped; this keeps redaction stable when it runs twice.
     if _is_placeholder(stripped) or stripped.startswith("[REDACTED_"):
         return None
     start = match.start(group)
@@ -139,10 +139,12 @@ _HEADER = re.compile(
 _URL_CREDENTIALS = re.compile(
     r"(?i)\b[a-z][a-z0-9+.-]{0,20}://[^/\s:@'\"]{1,128}:(?P<value>[^/\s@'\"]{1,256})@"
 )
-_FLAG = re.compile(
-    r"(?i)(?<![\w-])(?P<name>--?(?:password|passwd|token|secret|api-key|apikey|access-key"
-    r"|auth-token|client-secret)[\w-]{0,30})\s+(?P<value>(?!-)[^\s'\"\])]+)"
+# A command line flag that takes a secret, such as --password or --api-key.
+_SECRET_FLAG = (
+    r"--?(?:password|passwd|token|secret|api-key|apikey|access-key|auth-token|client-secret)"
+    r"[\w-]{0,30}"
 )
+_FLAG = re.compile(rf"(?i)(?<![\w-])(?P<name>{_SECRET_FLAG})\s+(?P<value>(?!-)[^\s'\"\])]+)")
 _FLAG_NOT_A_VALUE = re.compile(r"(?i)-(?:file|path|env|stdin|command|helper|from|name|id)$")
 _METAVAR = re.compile(r"^[A-Z][A-Z0-9_]*$")
 
@@ -355,12 +357,9 @@ def paths(
             yield Span(match.start(), match.end(), "USERNAME", PATH, "[USER]")
 
 
-# Helpers for argument vectors, where "--password" and its value are separate items.
+# Argument vectors, where "--password" and its value are separate items.
 
-_FLAG_ALONE = re.compile(
-    r"(?i)--?(?:password|passwd|token|secret|api-key|apikey|access-key|auth-token"
-    r"|client-secret)[\w-]{0,30}"
-)
+_FLAG_ALONE = re.compile(rf"(?i){_SECRET_FLAG}")
 
 
 def is_secret_flag(arg: str) -> bool:
