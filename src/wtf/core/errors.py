@@ -1,6 +1,6 @@
 """Error types and the project's error-handling policy.
 
-Policy (see docs/error-handling.md):
+Policy (see docs/architecture.md):
 
 * Expected failures raise a subclass of WtfError. Each carries the exit code
   the CLI should return, so the CLI never has to guess.
@@ -23,8 +23,6 @@ class WtfError(Exception):
 
 class ValidationError(WtfError, ValueError):
     """A value broke an invariant of a core type (for example a negative duration)."""
-
-    exit_code = ExitCode.INTERNAL
 
 
 class SchemaError(WtfError, ValueError):

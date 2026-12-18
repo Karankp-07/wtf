@@ -1,22 +1,23 @@
-"""Developer demo: show what redaction does to a file.
+"""Show what redaction does to a file.
 
-Usage: python -m wtf.privacy FILE [--mask-paths] [--no-entropy]
+Usage: python scripts/redact_file.py FILE [--mask-paths] [--no-entropy]
 
 Prints the redacted text, then one line per finding (kind, layer, line,
-length). Secret values are never printed. Not part of the `wtf` command line.
+length) on stderr. Secret values are never printed. A development tool.
 """
 
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import sys
 from pathlib import Path
 
-from wtf.privacy.redactor import RedactionConfig, Redactor, summarize
+from wtf.privacy import RedactionConfig, Redactor, summarize
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m wtf.privacy")
+    parser = argparse.ArgumentParser(description="Show what redaction does to a file.")
     parser.add_argument("file", type=Path)
     parser.add_argument(
         "--mask-paths", action="store_true", help="also mask home and project paths"
@@ -24,13 +25,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-entropy", action="store_true", help="skip the random-string check")
     args = parser.parse_args(argv)
 
-    base = RedactionConfig.for_current_user(mask_paths=args.mask_paths)
-    config = RedactionConfig(
+    config = dataclasses.replace(
+        RedactionConfig.for_current_user(mask_paths=args.mask_paths),
         entropy=not args.no_entropy,
-        mask_paths=base.mask_paths,
-        home_dir=base.home_dir,
-        username=base.username,
-        project_dir=base.project_dir,
     )
     text = args.file.read_bytes().decode("utf-8", errors="replace")
     result = Redactor(config).redact(text)

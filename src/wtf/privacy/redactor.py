@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import bisect
 import getpass
-import os
 import re
 from collections import Counter
 from collections.abc import Iterable, Sequence
@@ -43,13 +42,13 @@ class RedactionConfig:
         """Fill in this machine's home folder and username for path masking."""
         try:
             username: str | None = getpass.getuser()
-        except Exception:  # no username available (some containers)
+        except (OSError, KeyError):  # no username available, for example in some containers
             username = None
         return cls(
             mask_paths=mask_paths,
             home_dir=str(Path.home()),
             username=username,
-            project_dir=project_dir if project_dir is not None else os.getcwd(),
+            project_dir=project_dir if project_dir is not None else str(Path.cwd()),
         )
 
 
@@ -181,15 +180,14 @@ class Redactor:
             ):
                 findings.append(
                     RedactionFinding(
-                        label=detectors.flag_label(arg),
+                        label=detectors.label_for_name(arg),
                         detector=detectors.CONTEXT,
                         line=1,
                         length=len(argv[i + 1]),
                         field=f"argv[{i + 1}]",
                     )
                 )
-                argv[i + 1] = f"[REDACTED_{detectors.flag_label(arg)}]"
-        # The loop above may already have replaced later arguments; redact the rest normally.
+                argv[i + 1] = f"[REDACTED_{detectors.label_for_name(arg)}]"
         redacted = replace(
             record,
             command_display=redact_field("command_display", record.command_display),

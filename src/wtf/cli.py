@@ -14,8 +14,13 @@ from pathlib import Path
 from typing import NoReturn
 
 from wtf import __version__
-from wtf.capture.runner import DEFAULT_MAX_OUTPUT_BYTES, MIN_MAX_OUTPUT_BYTES, RunOptions, RunResult
-from wtf.capture.runner import run_command as _run_command
+from wtf.capture import (
+    DEFAULT_MAX_OUTPUT_BYTES,
+    MIN_MAX_OUTPUT_BYTES,
+    RunOptions,
+    RunResult,
+    run_command,
+)
 from wtf.core.errors import WtfError
 from wtf.core.exit_codes import ExitCode
 
@@ -179,7 +184,7 @@ def _run(args: argparse.Namespace, command: list[str]) -> int:
     # Anything we printed through the text layer must appear before the child's output.
     sys.stdout.flush()
     sys.stderr.flush()
-    result = _run_command(command, options, echo_stdout=echo_out, echo_stderr=echo_err)
+    result = run_command(command, options, echo_stdout=echo_out, echo_stderr=echo_err)
     _report_run(result)
     return result.wrapper_exit_code
 

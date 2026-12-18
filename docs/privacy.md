@@ -7,8 +7,8 @@ The code is in `src/wtf/privacy/`.
 Try it on any file (secret values are never printed in the report):
 
 ```sh
-python -m wtf.privacy some.log
-python -m wtf.privacy some.log --mask-paths
+python scripts/redact_file.py some.log
+python scripts/redact_file.py some.log --mask-paths
 ```
 
 ## What is detected

@@ -1,8 +1,8 @@
-"""Developer demo: show how a log file is reduced.
+"""Show how a log file is reduced to evidence.
 
-Usage: python -m wtf.parsing FILE [--max-bytes N]
+Usage: python scripts/reduce_log.py FILE [--max-bytes N]
 
-This is not part of the `wtf` command line; `wtf diagnose` arrives in M6.
+A development tool; `wtf diagnose` (M6) will cover this for users.
 """
 
 from __future__ import annotations
@@ -11,11 +11,11 @@ import argparse
 import sys
 from pathlib import Path
 
-from wtf.parsing.reducer import DEFAULT_MAX_BYTES, reduce_log
+from wtf.parsing import DEFAULT_MAX_BYTES, reduce_log
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m wtf.parsing")
+    parser = argparse.ArgumentParser(description="Show how a log file is reduced.")
     parser.add_argument("file", type=Path)
     parser.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES)
     args = parser.parse_args(argv)

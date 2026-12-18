@@ -1,32 +1,93 @@
 # WTF
-WTF is a local-first terminal diagnostic and remediation engine that explains failed commands, extracts key evidence from noisy output, and redacts sensitive data before inference. It diagnoses common errors via deterministic rules (with optional local LLM fallback), classifies fix risk, runs approved fixes under policy, and verifies resolution.
 
-## Status
+WTF is a local-first terminal diagnostic and remediation engine. It runs a
+failing command, extracts the evidence from noisy output, redacts likely
+secrets before anything leaves the process, and diagnoses common failures
+with deterministic rules, with an optional local model for unfamiliar ones.
+Proposed fixes are risk-classified, run only with approval, and verified
+against the original failure.
 
-Early development, implemented in Python (3.10+). Milestones M0 (skeleton),
-M1 (core types), M2 (subprocess runner), M3 (log reduction) and M4
-(redaction) are done.
+> **Status:** early development. Output capture, log reduction and redaction
+> work today; diagnosis, the local model and remediation are being built.
+> See the [roadmap](docs/roadmap.md).
 
-* [docs/roadmap.md](docs/roadmap.md): the stage-by-stage plan
-* [docs/cli.md](docs/cli.md): commands and exit codes
-* [docs/runner.md](docs/runner.md): how `wtf run` captures output
-* [docs/parsing.md](docs/parsing.md): how logs are reduced to evidence
-* [docs/privacy.md](docs/privacy.md): what redaction catches and what it can miss
-* [docs/error-handling.md](docs/error-handling.md): core types and error policy
+## Requirements
 
-## Development setup
+* Python 3.10 or newer
+* Linux is the primary target. Windows works for `wtf run`; signal handling
+  there is limited.
+* No runtime dependencies beyond the Python standard library.
+
+## Install
 
 ```sh
+git clone https://github.com/Karankp-07/wtf.git
+cd wtf
 python -m venv .venv
-.venv\Scripts\activate        # Windows
-source .venv/bin/activate     # Linux/macOS
-pip install -e ".[dev]"
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -e .
 ```
 
-Check everything before committing:
+## Usage
 
 ```sh
+wtf run -- make build
+```
+
+The command runs as usual, with its output shown live and captured. WTF
+then reports how it ended and exits with the command's own status:
+
+```
+[runner] command exited with status 2 after 3.41s
+```
+
+Options go before `--`:
+
+```sh
+wtf run --timeout 60 --max-output-bytes 1048576 -- pytest -x
+```
+
+`wtf --help` lists every command. Commands that are not built yet say so and
+exit with code 69; see [docs/cli.md](docs/cli.md).
+
+## Documentation
+
+| Document | Contents |
+|----------|----------|
+| [architecture.md](docs/architecture.md) | Pipeline, packages, data contracts, error policy |
+| [cli.md](docs/cli.md) | Commands and exit codes |
+| [runner.md](docs/runner.md) | How `wtf run` captures output, signals, limits |
+| [parsing.md](docs/parsing.md) | How output is reduced to evidence |
+| [privacy.md](docs/privacy.md) | What redaction catches and what it can miss |
+| [roadmap.md](docs/roadmap.md) | Milestones and their acceptance criteria |
+
+## Development
+
+```sh
+pip install -e ".[dev]"
 ruff check . && ruff format --check .
 mypy
 pytest
 ```
+
+CI runs the same checks on every push and pull request.
+
+Development tools: pytest (tests), ruff (lint and format), mypy (strict type
+checking). Runtime dependencies are added only with a stated reason; the
+likely next ones are a TOML reader for Python 3.10 (configuration) and an
+HTTP client for the local model, if the standard library proves insufficient.
+
+Two helper scripts show the pipeline stages on any file:
+
+```sh
+python scripts/reduce_log.py build.log     # evidence extraction
+python scripts/redact_file.py build.log    # redaction report
+```
+
+Test fixtures are synthetic. The redaction corpus stores templates, and fake
+secrets are generated at test time, so the repository contains no
+secret-shaped strings.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

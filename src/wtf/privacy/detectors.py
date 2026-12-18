@@ -166,7 +166,7 @@ _ASSIGNMENT_TAIL = re.compile(
 )
 
 
-def _assignment_label(name: str) -> str:
+def label_for_name(name: str) -> str:
     lowered = name.lower()
     # Most specific first: "access_token" is a token, "AWS_SECRET_ACCESS_KEY" a secret.
     for keyword, label in (
@@ -223,7 +223,7 @@ def assignments(text: str) -> Iterator[Span]:
             and not re.search(r"\d", value)
         ):
             continue
-        span = _value_span(tail, _assignment_label(name), group)
+        span = _value_span(tail, label_for_name(name), group)
         if span is not None:
             yield span
 
@@ -248,7 +248,7 @@ def context(text: str) -> Iterator[Span]:
         name = match.group("name")
         if _FLAG_NOT_A_VALUE.search(name) or _METAVAR.match(match.group("value")):
             continue
-        if span := _value_span(match, _assignment_label(name)):
+        if span := _value_span(match, label_for_name(name)):
             yield span
     yield from assignments(text)
 
@@ -366,7 +366,3 @@ _FLAG_ALONE = re.compile(
 def is_secret_flag(arg: str) -> bool:
     """True for an argument such as `--password` whose next argument is a secret."""
     return bool(_FLAG_ALONE.fullmatch(arg)) and not _FLAG_NOT_A_VALUE.search(arg)
-
-
-def flag_label(arg: str) -> str:
-    return _assignment_label(arg)

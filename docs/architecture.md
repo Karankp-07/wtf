@@ -1,4 +1,30 @@
-# Error handling and data contracts
+# Architecture
+
+## Pipeline
+
+```
+wtf run -- COMMAND
+  capture    run the command, keep bounded stdout and stderr      (M2, done)
+  privacy    redact likely secrets in the raw output              (M4, done)
+  parsing    reduce the output to evidence                        (M3, done)
+  diagnosis  match rules; optionally ask a local model            (M5, M7)
+  safety     classify the risk of a proposed fix                  (M8)
+  remediate  run an approved fix, then verify the original check  (M9)
+```
+
+Redaction runs before reduction, not after: reduction shortens very long
+lines and could cut a secret in half, leaving a fragment no detector
+recognises. See [privacy.md](privacy.md).
+
+## Packages
+
+| Package | Responsibility | May depend on |
+|---------|----------------|---------------|
+| `wtf.core` | Data contracts, exit codes, errors | standard library only |
+| `wtf.capture` | Starting processes and capturing output; the only package that runs commands | `wtf.core` |
+| `wtf.parsing` | Turning output into a `DiagnosticContext` | `wtf.core` |
+| `wtf.privacy` | Redacting likely secrets | `wtf.core` |
+| `wtf.cli` | Parsing arguments and wiring the packages together; no domain logic | all of the above |
 
 ## Error policy
 
