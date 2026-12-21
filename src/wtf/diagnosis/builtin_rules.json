@@ -1,0 +1,282 @@
+{
+  "format_version": 1,
+  "rules": [
+    {
+      "id": "process.address_in_use",
+      "category": "process",
+      "title": "Port already in use",
+      "match": {
+        "any": [
+          "address already in use",
+          "\\bEADDRINUSE\\b",
+          "port is already allocated"
+        ]
+      },
+      "extract": {
+        "port": {
+          "patterns": [
+            "\\bport\\s+(?P<port>\\d{2,5})\\b",
+            "(?:\\d+\\.\\d+\\.\\d+\\.\\d+|\\]|localhost|::|\\btcp\\s*):(?P<port>\\d{2,5})\\b"
+          ],
+          "default": "not shown in the output"
+        }
+      },
+      "root_cause": "Another process is already listening on the port this program needs: {port}.",
+      "next_step": "Find the process listening on that port with a tool such as `ss -ltnp` or `lsof -i`, then stop it or configure this program to use a different port. WTF never stops processes automatically.",
+      "verification": "Check that the port is free, then rerun the original command."
+    },
+    {
+      "id": "shell.command_not_found",
+      "category": "shell",
+      "title": "Command not found",
+      "match": {
+        "any": [
+          "command not found",
+          "is not recognized as an internal or external command",
+          "is not recognized as (?:the )?name of a cmdlet",
+          "^(?:\\S*/)?(?:da)?sh: (?:line )?\\d+: \\S+: not found$",
+          "^Command '[^']+' not found\\b"
+        ]
+      },
+      "extract": {
+        "command": {
+          "patterns": [
+            "command not found: (?P<command>[\\w.+-]+)",
+            "(?:^|\\s)(?:line \\d+: )?(?P<command>[\\w.+-]+): command not found",
+            "'(?P<command>[^']+)' is not recognized",
+            "sh: (?:line )?\\d+: (?P<command>\\S+): not found$",
+            "^Command '(?P<command>[^']+)' not found\\b"
+          ],
+          "default": "the command"
+        }
+      },
+      "root_cause": "The shell could not find {command} on the PATH.",
+      "next_step": "Check that {command} is installed and that the directory containing it is on your PATH.",
+      "verification": "Rerun the original command in a new shell."
+    },
+    {
+      "id": "filesystem.permission_denied",
+      "category": "filesystem",
+      "title": "Permission denied",
+      "match": {
+        "any": [
+          "permission denied",
+          "\\bEACCES\\b",
+          "operation not permitted"
+        ],
+        "none": [
+          "permission denied \\((?:publickey|password|keyboard-interactive)",
+          "docker daemon socket"
+        ]
+      },
+      "extract": {
+        "path": {
+          "patterns": [
+            "['‘`](?P<path>[^'\\u2019`]+)['’`][^\\n]*(?:permission denied|operation not permitted)",
+            "(?P<path>\\.{0,2}/[^\\s:'\\\"]+):? [^\\n]*(?:permission denied|operation not permitted)",
+            "(?:permission denied|EACCES)[^\\n]*?(?P<path>\\.{0,2}/[^\\s:'\\\"]+)"
+          ],
+          "default": "a file or directory"
+        }
+      },
+      "root_cause": "The process was not allowed to access {path}.",
+      "next_step": "Check the owner and mode of {path} (for example with `ls -l`) and which user the command runs as. Avoid blanket fixes such as `chmod 777` or running everything with sudo.",
+      "verification": "Rerun the original command as the same user.",
+      "limitations": [
+        "SSH key failures and access to the Docker daemon socket are excluded; they are not fixed by changing file permissions on a project."
+      ]
+    },
+    {
+      "id": "git.non_fast_forward",
+      "category": "git",
+      "title": "Push rejected: remote has new commits",
+      "match": {
+        "any": [
+          "\\[rejected\\].*\\((?:non-fast-forward|fetch first)\\)",
+          "Updates were rejected because the (?:tip of your current branch is behind|remote contains work)"
+        ]
+      },
+      "extract": {
+        "branch": {
+          "patterns": [
+            "\\[rejected\\]\\s+(?P<branch>\\S+)\\s+->"
+          ],
+          "default": "the remote branch"
+        }
+      },
+      "root_cause": "The push to {branch} was rejected because the remote has commits that your local branch does not have.",
+      "next_step": "Fetch and inspect the remote changes, then merge or rebase before pushing again. Avoid `git push --force`, which would discard the remote commits.",
+      "verification": "Check `git status` after integrating, then push again."
+    },
+    {
+      "id": "python.module_missing",
+      "category": "python",
+      "title": "Python module not installed",
+      "match": {
+        "any": [
+          "ModuleNotFoundError: No module named",
+          "ImportError: No module named"
+        ]
+      },
+      "extract": {
+        "module": {
+          "patterns": [
+            "No module named '(?P<module>[^']+)'",
+            "No module named (?P<module>[\\w.]+)"
+          ],
+          "default": "a module"
+        }
+      },
+      "root_cause": "Python could not import {module}: it is not installed for the interpreter that ran the program.",
+      "next_step": "Check which interpreter ran the program and whether the project's dependencies are installed for it, for example in the active virtual environment.",
+      "verification": "Rerun the original command with the same interpreter.",
+      "limitations": [
+        "The module may also be missing because of a typo or a local file shadowing the package name."
+      ]
+    },
+    {
+      "id": "compiler.missing_header",
+      "category": "compiler",
+      "title": "Missing header file",
+      "match": {
+        "any": [
+          ":\\d+(?::\\d+)?: fatal error: .+: No such file or directory",
+          ":\\d+(?::\\d+)?: fatal error: '.+' file not found"
+        ]
+      },
+      "extract": {
+        "header": {
+          "patterns": [
+            "fatal error: (?P<header>[^:']+): No such file or directory",
+            "fatal error: '(?P<header>[^']+)' file not found"
+          ],
+          "default": "a header"
+        }
+      },
+      "root_cause": "The compiler could not find the header {header} in the active include paths.",
+      "next_step": "Check that the library providing {header} and its development package are installed, and that the build's include paths point to it.",
+      "verification": "Rerun the exact build target that failed."
+    },
+    {
+      "id": "linker.undefined_reference",
+      "category": "linker",
+      "title": "Undefined symbol at link time",
+      "match": {
+        "any": [
+          "undefined reference to",
+          "\\bld(?:\\.\\w+)?: (?:error: )?undefined symbol: ",
+          "Undefined symbols for architecture"
+        ]
+      },
+      "extract": {
+        "symbol": {
+          "patterns": [
+            "undefined reference to ['‘`](?P<symbol>[^'\\u2019`]+)['’`]",
+            "undefined symbol: (?P<symbol>\\S+)"
+          ],
+          "default": "a symbol"
+        }
+      },
+      "root_cause": "The linker found a reference to {symbol} but no object file or library that defines it.",
+      "next_step": "Check that the source file or library defining {symbol} is part of the link, and that libraries are listed after the objects that use them.",
+      "verification": "Rerun the exact build target that failed."
+    },
+    {
+      "id": "linker.missing_library",
+      "category": "linker",
+      "title": "Library not found by the linker",
+      "match": {
+        "any": [
+          "cannot find -l"
+        ]
+      },
+      "extract": {
+        "library": {
+          "patterns": [
+            "cannot find -l(?P<library>[\\w.+-]+)"
+          ],
+          "default": "a library"
+        }
+      },
+      "root_cause": "The linker could not find the library {library}.",
+      "next_step": "Check that {library} and its development package are installed and that the linker search path (`-L`) includes its directory.",
+      "verification": "Rerun the exact build target that failed."
+    },
+    {
+      "id": "docker.build_step_failed",
+      "category": "docker",
+      "title": "Docker build step failed",
+      "match": {
+        "any": [
+          "did not complete successfully: exit code",
+          "The command '.+' returned a non-zero code"
+        ]
+      },
+      "extract": {
+        "step": {
+          "patterns": [
+            "process \\\"(?P<step>[^\\\"]+)\\\" did not complete successfully",
+            "The command '(?P<step>[^']+)' returned"
+          ],
+          "default": "a build step"
+        }
+      },
+      "root_cause": "The Docker build failed while running {step}.",
+      "next_step": "Read the output of that step just above the failure: its first error usually names the real cause.",
+      "verification": "Rebuild the image after fixing that step.",
+      "limitations": [
+        "This names the failing step, not why it failed; a more specific rule usually matches the step's own error."
+      ]
+    },
+    {
+      "id": "npm.package_resolution",
+      "category": "npm",
+      "title": "npm could not resolve dependencies",
+      "match": {
+        "any": [
+          "\\bERESOLVE\\b",
+          "unable to resolve dependency tree",
+          "Could not resolve dependency",
+          "npm ERR! code ETARGET",
+          "No matching version found for"
+        ]
+      },
+      "extract": {
+        "package": {
+          "patterns": [
+            "\\bpeer (?P<package>(?:@[^\\s@/]+/)?[^\\s@]+)@",
+            "No matching version found for (?P<package>\\S+?)\\.?$"
+          ],
+          "default": "a dependency",
+          "anywhere": true
+        }
+      },
+      "root_cause": "npm could not find package versions that satisfy {package} together with the project's other dependencies.",
+      "next_step": "Compare the conflicting version ranges in the error and update the packages involved. Avoid `--force` and `--legacy-peer-deps` until you know which constraint is wrong.",
+      "verification": "Rerun the install and check that it completes without resolution errors."
+    },
+    {
+      "id": "pip.no_matching_distribution",
+      "category": "pip",
+      "title": "pip found no matching release",
+      "match": {
+        "any": [
+          "No matching distribution found for",
+          "Could not find a version that satisfies the requirement"
+        ]
+      },
+      "extract": {
+        "requirement": {
+          "patterns": [
+            "No matching distribution found for (?P<requirement>\\S+)",
+            "satisfies the requirement (?P<requirement>\\S+)"
+          ],
+          "default": "a requirement"
+        }
+      },
+      "root_cause": "pip found no release of {requirement} that matches the requested version, this Python version and this platform.",
+      "next_step": "Check the version constraint, the Python version and the package index in use. The error lists the versions pip did find.",
+      "verification": "Rerun the install after adjusting the requirement."
+    }
+  ]
+}

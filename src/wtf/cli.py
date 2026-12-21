@@ -23,6 +23,7 @@ from wtf.capture import (
 )
 from wtf.core.errors import WtfError
 from wtf.core.exit_codes import ExitCode
+from wtf.diagnosis import load_builtin_rules
 
 DESCRIPTION = (
     "WTF: a local-first terminal diagnostic and remediation engine.\n"
@@ -118,7 +119,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     rules = sub.add_parser("rules", help="inspect diagnostic rules")
     rules_sub = rules.add_subparsers(dest="rules_command", metavar="ACTION", required=True)
-    rules_sub.add_parser("list", help="list loaded rules")
+    rules_sub.add_parser("list", help="list the built-in diagnostic rules")
 
     config = sub.add_parser("config", help="inspect configuration")
     config_sub = config.add_subparsers(dest="config_command", metavar="ACTION", required=True)
@@ -189,6 +190,17 @@ def _run(args: argparse.Namespace, command: list[str]) -> int:
     return result.wrapper_exit_code
 
 
+def _rules_list() -> int:
+    rule_set = load_builtin_rules()
+    id_width = max(len("ID"), *(len(rule.id) for rule in rule_set.rules))
+    category_width = max(len("CATEGORY"), *(len(rule.category) for rule in rule_set.rules))
+    print(f"{'ID':<{id_width}}  {'CATEGORY':<{category_width}}  TITLE")
+    for rule in rule_set.rules:
+        print(f"{rule.id:<{id_width}}  {rule.category:<{category_width}}  {rule.title}")
+    print(f"\n{len(rule_set.rules)} built-in rules (rule format version {rule_set.format_version})")
+    return ExitCode.SUCCESS
+
+
 def _not_implemented(command: str, milestone: str) -> int:
     sys.stderr.write(f"wtf {command}: not implemented yet, planned for milestone {milestone}.\n")
     return ExitCode.NOT_IMPLEMENTED
@@ -214,7 +226,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "explain":
         return _not_implemented("explain", "M6")
     if args.command == "rules":
-        return _not_implemented("rules list", "M5")
+        return _rules_list()
     if args.command == "config":
         return _not_implemented("config show", "M6")
     if args.command == "doctor":

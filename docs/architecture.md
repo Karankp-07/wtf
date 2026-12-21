@@ -13,9 +13,9 @@ safety     classify the risk of a proposed fix
 remediate  run an approved fix, then verify the original check
 ```
 
-Today `wtf run` performs capture only. Privacy and parsing are built and
-tested as libraries and are wired into `wtf run` together with diagnosis
-(milestone M6). Diagnosis, safety and remediation are not built yet; see
+Today `wtf run` performs capture only. Privacy, parsing and rule-based
+diagnosis are built and tested as libraries and are wired into `wtf run` in
+milestone M6. The local model, safety and remediation are not built yet; see
 [roadmap.md](roadmap.md).
 
 Redaction runs before reduction, not after: reduction shortens very long
@@ -30,6 +30,7 @@ recognises. See [privacy.md](privacy.md).
 | `wtf.capture` | Starting processes and capturing output; the only package that runs commands | `wtf.core` |
 | `wtf.parsing` | Turning output into a `DiagnosticContext` | `wtf.core` |
 | `wtf.privacy` | Redacting likely secrets | `wtf.core` |
+| `wtf.diagnosis` | Loading rules and matching them against a `DiagnosticContext` | `wtf.core` |
 | `wtf.cli` | Parsing arguments and calling the packages; no domain logic | all of the above |
 
 ## Error policy

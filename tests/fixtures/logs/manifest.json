@@ -1,5 +1,5 @@
 {
-  "_about": "Expected parser results for each synthetic log. root_cause is the line that must survive reduction and appear as evidence; first_evidence, when set, must be ranked first.",
+  "_about": "Expected results for each synthetic log. root_cause is the line that must survive reduction and appear as evidence; first_evidence, when set, must be ranked first. rule is the built-in rule that must rank first (null: no rule may match), and rule_mentions must appear in its root cause.",
   "clang_errors_color.log": {
     "parser": "gcc_clang",
     "root_cause": "src/parser.c:42:5: error: use of undeclared identifier 'tokn'",
@@ -9,14 +9,24 @@
     ],
     "reduced_excludes": [
       "\u001b["
-    ]
+    ],
+    "rule": null
+  },
+  "command_not_found.log": {
+    "parser": "fallback",
+    "root_cause": "./scripts/release.sh: line 12: gh: command not found",
+    "first_evidence": true,
+    "rule": "shell.command_not_found",
+    "rule_mentions": "gh"
   },
   "docker_build_failure.log": {
     "parser": "fallback",
     "root_cause": "#7 1.204 ERROR: No matching distribution found for flask==99.0",
     "reduced_contains": [
       "#7 [3/4] RUN pip install -r requirements.txt"
-    ]
+    ],
+    "rule": "pip.no_matching_distribution",
+    "rule_mentions": "flask==99.0"
   },
   "gcc_missing_header.log": {
     "parser": "gcc_clang",
@@ -28,7 +38,9 @@
     ],
     "not_evidence": [
       "gcc -Wall -Werror -Iinclude -c src/main.c -o build/main.o"
-    ]
+    ],
+    "rule": "compiler.missing_header",
+    "rule_mentions": "curl/curl.h"
   },
   "gcc_undefined_reference.log": {
     "parser": "gcc_clang",
@@ -39,7 +51,9 @@
     ],
     "not_evidence": [
       "/usr/bin/ld: build/main.o: in function `main':"
-    ]
+    ],
+    "rule": "linker.undefined_reference",
+    "rule_mentions": "parse_config"
   },
   "git_auth_failure.log": {
     "parser": "git",
@@ -47,12 +61,14 @@
     "first_evidence": true,
     "reduced_contains": [
       "and the repository exists."
-    ]
+    ],
+    "rule": null
   },
   "git_merge_conflict.log": {
     "parser": "git",
     "root_cause": "CONFLICT (content): Merge conflict in src/config.py",
-    "first_evidence": true
+    "first_evidence": true,
+    "rule": null
   },
   "git_push_rejected.log": {
     "parser": "git",
@@ -63,12 +79,16 @@
     ],
     "not_evidence": [
       "hint: Updates were rejected because the tip of your current branch is behind"
-    ]
+    ],
+    "rule": "git.non_fast_forward",
+    "rule_mentions": "main"
   },
   "ld_cannot_find_library.log": {
     "parser": "gcc_clang",
     "root_cause": "/usr/bin/ld: cannot find -lmissing: No such file or directory",
-    "first_evidence": true
+    "first_evidence": true,
+    "rule": "linker.missing_library",
+    "rule_mentions": "missing"
   },
   "many_warnings_one_error.log": {
     "parser": "gcc_clang",
@@ -79,14 +99,16 @@
       "src/net/connect.h:4:5: note: declared here",
       "ninja: build stopped: subcommand failed."
     ],
-    "min_reduction_ratio": 0.8
+    "min_reduction_ratio": 0.8,
+    "rule": null
   },
   "no_errors.log": {
     "parser": "fallback",
     "root_cause": null,
     "reduced_contains": [
       "Tests: 2 passed, 0 failed"
-    ]
+    ],
+    "rule": null
   },
   "npm_eresolve.log": {
     "parser": "fallback",
@@ -101,7 +123,21 @@
     "not_evidence": [
       "npm ERR!"
     ],
-    "min_reduction_ratio": 0.8
+    "min_reduction_ratio": 0.8,
+    "rule": "npm.package_resolution",
+    "rule_mentions": "satisfy react together"
+  },
+  "permission_denied.log": {
+    "parser": "fallback",
+    "root_cause": "npm ERR! Error: EACCES: permission denied, mkdir '/usr/local/lib/node_modules/typescript'",
+    "rule": "filesystem.permission_denied",
+    "rule_mentions": "/usr/local/lib/node_modules/typescript"
+  },
+  "port_in_use.log": {
+    "parser": "fallback",
+    "root_cause": "Error: listen EADDRINUSE: address already in use :::3000",
+    "rule": "process.address_in_use",
+    "rule_mentions": "3000"
   },
   "python_chained_exception.log": {
     "parser": "python",
@@ -113,7 +149,8 @@
     "reduced_contains": [
       "During handling of the above exception, another exception occurred:",
       "  File \"/home/dev/app/config.py\", line 14, in load"
-    ]
+    ],
+    "rule": null
   },
   "python_traceback.log": {
     "parser": "python",
@@ -125,6 +162,8 @@
     ],
     "not_evidence": [
       "Traceback (most recent call last):"
-    ]
+    ],
+    "rule": "python.module_missing",
+    "rule_mentions": "requests"
   }
 }

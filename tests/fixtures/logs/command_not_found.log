@@ -1,0 +1,3 @@
+$ ./scripts/release.sh v1.4.0
+Tagging release v1.4.0
+./scripts/release.sh: line 12: gh: command not found

@@ -112,9 +112,7 @@ def test_nested_subcommands_are_required() -> None:
     assert main(["config"]) == ExitCode.USAGE
 
 
-@pytest.mark.parametrize(
-    "argv", [["rules", "list"], ["config", "show"], ["doctor"], ["explain", "--last"]]
-)
+@pytest.mark.parametrize("argv", [["config", "show"], ["doctor"], ["explain", "--last"]])
 def test_stub_subcommands_report_not_implemented(argv: list[str]) -> None:
     assert main(argv) == ExitCode.NOT_IMPLEMENTED
 
@@ -154,3 +152,11 @@ def test_unexpected_exception_is_internal_error_without_details(
     err = capsys.readouterr().err
     assert "RuntimeError" in err
     assert "ghp_SECRET" not in err
+
+
+def test_rules_list(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["rules", "list"]) == ExitCode.SUCCESS
+    out = capsys.readouterr().out
+    assert out.splitlines()[0].split() == ["ID", "CATEGORY", "TITLE"]
+    assert "compiler.missing_header" in out
+    assert "11 built-in rules (rule format version 1)" in out

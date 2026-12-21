@@ -7,8 +7,9 @@ with deterministic rules, with an optional local model for unfamiliar ones.
 Proposed fixes are risk-classified, run only with approval, and verified
 against the original failure.
 
-> **Status:** early development. Output capture, log reduction and redaction
-> work today; diagnosis, the local model and remediation are being built.
+> **Status:** early development. Output capture, log reduction, redaction and
+> rule-based diagnosis are built; wiring them into `wtf run`, the local model
+> and remediation are next.
 > See the [roadmap](docs/roadmap.md).
 
 ## Requirements
@@ -47,7 +48,8 @@ Options go before `--`:
 wtf run --timeout 60 --max-output-bytes 1048576 -- pytest -x
 ```
 
-`wtf --help` lists every command. Commands that are not built yet say so and
+`wtf rules list` shows the built-in diagnostic rules. `wtf --help` lists every
+command. Commands that are not built yet say so and
 exit with code 69; see [docs/cli.md](docs/cli.md).
 
 ## Documentation
@@ -59,6 +61,7 @@ exit with code 69; see [docs/cli.md](docs/cli.md).
 | [runner.md](docs/runner.md) | How `wtf run` captures output, signals, limits |
 | [parsing.md](docs/parsing.md) | How output is reduced to evidence |
 | [privacy.md](docs/privacy.md) | What redaction catches and what it can miss |
+| [rules.md](docs/rules.md) | Diagnostic rules: catalogue, matching, format |
 | [roadmap.md](docs/roadmap.md) | Milestones and their acceptance criteria |
 
 ## Development
