@@ -12,6 +12,8 @@ import dataclasses
 import signal
 import sys
 from collections.abc import Sequence
+from datetime import datetime, timezone
+from importlib import resources
 from pathlib import Path
 
 from wtf import history, paths
@@ -19,15 +21,17 @@ from wtf.capture import RunOptions, RunResult, run_command
 from wtf.config import Config, load_config
 from wtf.core.errors import ModelError, SchemaError, WtfError
 from wtf.core.exit_codes import SIGNAL_EXIT_BASE, ExitCode
+from wtf.core.models import CaptureMode, ExecutionRecord
 from wtf.core.serialization import to_json
 from wtf.core.text import clean_text
 from wtf.diagnosis import load_builtin_rules
 from wtf.llm import OllamaClient
-from wtf.pipeline import Analyser
+from wtf.pipeline import Analyser, make_redactor, printable
 from wtf.remediation import Fixer
 from wtf.report import Report, fix_lines, render, report_to_dict
 from wtf.safety import CommandAnalysis, analyse_text, classify
 
+_MAX_COMMAND_CHARS = 16 * 1024
 _INTERRUPTED = SIGNAL_EXIT_BASE + signal.SIGINT
 
 
@@ -84,7 +88,7 @@ def _save(report: Report, config: Config) -> None:
     if not config.save_last:
         return
     try:
-        history.save_last(report, paths.state_dir())
+        history.save_report(report, paths.state_dir())
     except OSError as exc:
         _say(f"[history] could not save this report ({exc.__class__.__name__})")
 
@@ -127,7 +131,7 @@ def run(
             echo_stderr=stderr if echo else None,
         )
         for line in _describe_run(result):
-            _say(analyser.printable(f"[runner] {line}"))
+            _say(printable(f"[runner] {line}", analyser.redactor))
         return result
 
     result = execute(command)
@@ -207,10 +211,51 @@ def diagnose_file(path: Path, *, llm: bool | None, as_json: bool) -> int:
 
 
 def explain_last(*, as_json: bool) -> int:
-    report = history.load_last(paths.state_dir())
+    report = history.load_report(paths.state_dir())
     if not as_json:
         print(clean_text(f"Last failure: {report.source}"))
     return _show(report, as_json=as_json, verbose=True)
+
+
+def print_bash_hook() -> int:
+    script = resources.files("wtf").joinpath("hook.bash").read_bytes()
+    # As bytes: on Windows, text mode would add carriage returns that bash rejects.
+    sys.stdout.buffer.write(script)
+    return ExitCode.SUCCESS
+
+
+def record_command(*, status: int, started: int) -> int:
+    """Called by the shell hook, with the failed command line on stdin."""
+    config = load_config(paths.config_file())
+    command = sys.stdin.read(_MAX_COMMAND_CHARS).strip()
+    if not config.save_last or not command or command.split()[0] == "wtf":
+        return ExitCode.SUCCESS
+    redactor = make_redactor(config)
+    now = datetime.now(timezone.utc)
+    started_at = min(datetime.fromtimestamp(started, timezone.utc), now)
+    record = ExecutionRecord(
+        command_display=printable(command, redactor),
+        argv=(),  # only the shell knows how it splits this command
+        working_directory=printable(str(Path.cwd()), redactor),
+        shell_name="bash",
+        started_at=started_at,
+        duration_ms=int((now - started_at).total_seconds()) * 1000,
+        exit_code=status,
+        capture_mode=CaptureMode.SHELL_METADATA,
+    )
+    history.save_command(record, paths.state_dir())
+    return ExitCode.SUCCESS
+
+
+def show_last_command() -> int:
+    record = history.load_command(paths.state_dir())
+    started = record.started_at.astimezone()
+    print(f"Command:  {clean_text(record.command_display)}")
+    print(f"Status:   {record.exit_code}")
+    print(f"Folder:   {clean_text(record.working_directory)}")
+    print(f"Started:  {started:%Y-%m-%d %H:%M:%S}, took about {record.duration_ms // 1000}s")
+    print("Its output was not recorded. To diagnose it, run it again with `wtf run -- COMMAND`.")
+    return ExitCode.SUCCESS
 
 
 def show_config() -> int:

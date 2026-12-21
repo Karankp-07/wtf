@@ -8,6 +8,8 @@ wtf run [OPTIONS] -- COMMAND [ARG...]
 wtf diagnose --input FILE     Diagnose a saved log
 wtf explain --last            Show the last diagnosis in full
 wtf rules list                List the built-in diagnostic rules
+wtf hook bash                 Print the bash hook that remembers failed commands
+wtf hook last                 Show the last failed command the hook recorded
 wtf config show               Show the settings in effect
 wtf doctor                    Check the configuration, the rules and the local model
 wtf --version                 Print version
@@ -51,7 +53,7 @@ stderr so that stdout stays parseable. Fields:
 | 0 | Success |
 | 64 | Usage error: unknown option, missing argument, or no subcommand |
 | 65 | Malformed input data (configuration, rules, saved report) |
-| 66 | Nothing to show: no diagnosis has been saved yet |
+| 66 | Nothing to show: no diagnosis or failed command has been saved yet |
 | 70 | Internal error |
 
 `wtf run` returns the command's own exit status. When the command has none
