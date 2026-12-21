@@ -10,7 +10,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from wtf.core.errors import MissingInputError
+from wtf.core.errors import MissingInputError, SchemaError
 from wtf.core.schema import parse_json
 from wtf.core.serialization import to_json
 from wtf.report import Report, report_from_dict, report_to_dict
@@ -39,4 +39,6 @@ def load_last(directory: Path) -> Report:
         text = path.read_text("utf-8")
     except FileNotFoundError:
         raise MissingInputError("no diagnosis has been saved yet") from None
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SchemaError(str(path), f"cannot be read ({exc.__class__.__name__})") from None
     return report_from_dict(parse_json(text, _FILE_NAME), _FILE_NAME)

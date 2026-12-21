@@ -31,12 +31,7 @@ class TestExecutionRecord:
     def test_defaults(self) -> None:
         record = make_record()
         assert record.exit_code is None
-        assert not record.succeeded
         assert not record.stdout_truncated
-
-    def test_succeeded_only_for_exit_zero(self) -> None:
-        assert make_record(exit_code=0).succeeded
-        assert not make_record(exit_code=2).succeeded
 
     def test_is_immutable(self) -> None:
         record = make_record()

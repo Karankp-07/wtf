@@ -1,6 +1,8 @@
+import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -13,6 +15,7 @@ from wtf import __version__, cli, paths
 from wtf.cli import main
 from wtf.core.errors import SchemaError
 from wtf.core.exit_codes import ExitCode
+from wtf.pipeline import Analyser
 
 
 def test_version_is_semver() -> None:
@@ -310,7 +313,8 @@ def test_model_is_asked_when_no_rule_matches(capsys: pytest.CaptureFixture[str])
     err = capsys.readouterr().err
     assert "bytes of redacted output to local model demo" in err
     assert "[diagnosis] local model (unverified; its own confidence estimate: 62%)" in err
-    assert "Suggested command (not run): frob --init" in err
+    assert "Command: frob --init (risk: unknown)" in err
+    assert "No command was executed automatically." in err
 
 
 def test_model_is_not_asked_when_a_rule_matches_or_it_is_off(
@@ -361,3 +365,149 @@ def test_doctor_fails_on_a_broken_config(capsys: pytest.CaptureFixture[str]) -> 
     configure("[capture")
     assert main(["doctor"]) == ExitCode.DATA_ERROR
     assert "FAIL  configuration" in capsys.readouterr().out
+
+
+def answers(monkeypatch: pytest.MonkeyPatch, *lines: str) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO("".join(f"{line}\n" for line in lines)))
+
+
+NEEDS_FOLDER = _py("import os, sys; sys.exit(0 if os.path.isdir('out') else 'Error: no out')")
+
+
+@pytest.mark.skipif(shutil.which("mkdir") is None, reason="needs mkdir as a program")
+def test_fix_that_works_is_verified_and_changes_the_exit_status(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    answers(monkeypatch, "mkdir out", "y")
+    assert main(["run", "--fix", "--", *NEEDS_FOLDER]) == 0
+    assert "[verify] passed: the original command now succeeds" in capsys.readouterr().err
+    assert main(["explain", "--last"]) == 0
+    assert "[fix] mkdir out: exit status 0" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("typed", [("",), ("skip",), (), ("rm -rf out", "y"), ("mkdir out", "n")])
+def test_fix_skipped_refused_or_declined_changes_nothing(
+    typed: tuple[str, ...], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    answers(monkeypatch, *typed)
+    assert main(["run", "--fix", "--", *NEEDS_FOLDER]) == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+PORT_IN_USE = _py("import sys; sys.exit('OSError: Address already in use')")
+
+
+def test_rule_command_is_offered(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    answers(monkeypatch, "", "n")
+    assert main(["run", "--fix", "--json", "--", *PORT_IN_USE]) == 1
+    captured = capsys.readouterr()
+    assert "Enter to try `ss -ltnp`" in captured.err
+    fix = json.loads(captured.out)["fix"]
+    assert (fix["command"], fix["approved"], fix["verification"]) == ("ss -ltnp", False, "not_run")
+
+
+def test_model_command_is_never_offered(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with serve() as ollama:
+        ollama.answer = {**ollama.answer, "suggested_command": "git remote"}
+        configure(f'[llm]\nenabled = true\nmodel = "demo"\nurl = "{ollama.url}"')
+        answers(monkeypatch, "")
+        assert main(["run", "--fix", "--yes", "--", *UNKNOWN_FAILURE]) == 1
+    err = capsys.readouterr().err
+    assert "Command: git remote (risk: read only)" in err
+    assert "Type a command to try, or Enter to skip" in err
+    assert "[fix] git remote" not in err
+
+
+def test_colour_codes_do_not_defeat_redaction(
+    capsys: pytest.CaptureFixture[str], isolated_home: Path
+) -> None:
+    # Assembled at run time, so the secret is only in the output, not in the command.
+    script = (
+        "import sys; esc = chr(27); "
+        "sys.exit('Error: ' + esc + '[1mpassword' + esc + '[0m=hunter22' + 'secret')"
+    )
+    assert main(["run", "--no-echo", "--", *_py(script)]) == 1
+    err = capsys.readouterr().err
+    assert "password=[REDACTED_PASSWORD]" in err
+    (saved,) = (isolated_home / "state").rglob("*.json")
+    assert "hunter22secret" not in err + saved.read_text()
+
+
+def test_wtf_messages_hide_secrets_and_terminal_codes(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], isolated_home: Path
+) -> None:
+    answers(monkeypatch, "git pull https://bob:hunter22@example.test/r")
+    command = ["API_TOKEN=hunter22\x1b[2J", "deploy"]
+    assert main(["run", "--fix", "--", *command]) == ExitCode.COMMAND_NOT_FOUND
+    main(["explain", "--last"])
+    captured = capsys.readouterr()
+    (saved,) = (isolated_home / "state").rglob("*.json")
+    shown = captured.out + captured.err
+    assert "command not found: API_TOKEN=[REDACTED_TOKEN]" in shown
+    assert "[verify] not run: refused" in shown
+    assert "\x1b" not in shown
+    assert "hunter22" not in shown + saved.read_text()
+
+
+@pytest.mark.parametrize("problem", [RuntimeError, KeyboardInterrupt])
+def test_a_problem_after_the_command_keeps_its_status(
+    problem: type[BaseException], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*_args: object) -> None:
+        raise problem
+
+    monkeypatch.setattr(Analyser, "analyse_run", fail)
+    assert main(["run", "--", *_py("import sys; sys.exit(3)")]) == 3
+
+
+def test_interrupting_another_command(monkeypatch: pytest.MonkeyPatch) -> None:
+    def interrupt(_argv: object) -> int:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "main", interrupt)
+    assert cli.run_guarded([]) == 130
+
+
+@pytest.mark.parametrize("closed", ["stdout", "stderr"])
+def test_status_survives_when_nobody_reads_the_output(closed: str) -> None:
+    script = "import sys, time; time.sleep(0.5); sys.exit(3)"
+    with subprocess.Popen(
+        [sys.executable, "-m", "wtf", "run", "--json", "--", *_py(script)],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE if closed == "stdout" else subprocess.DEVNULL,
+        stderr=subprocess.PIPE if closed == "stderr" else subprocess.DEVNULL,
+    ) as wtf:
+        pipe = wtf.stdout or wtf.stderr
+        assert pipe is not None
+        pipe.close()
+        assert wtf.wait(timeout=30) == 3
+
+
+@pytest.mark.skipif(os.name != "nt", reason="32-bit statuses exist only on Windows")
+def test_large_windows_status_is_preserved() -> None:
+    access_violation = 0xC0000005
+    script = f"import os; os._exit({access_violation - 2**32})"
+    result = subprocess.run(
+        [sys.executable, "-m", "wtf", "run", "--", *_py(script)],
+        capture_output=True,
+        check=False,
+    )
+    assert result.returncode == access_violation
+
+
+def test_undecodable_answer_is_not_a_crash() -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "wtf", "run", "--fix", "--", *UNKNOWN_FAILURE],
+        input=b"\xff\xfe\n",
+        capture_output=True,
+        env={**os.environ, "PYTHONUTF8": "1"},
+        check=False,
+    )
+    assert result.returncode == 1
+    assert b"[verify] not run: refused" in result.stderr

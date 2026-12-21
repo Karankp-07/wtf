@@ -101,10 +101,11 @@ def _diagnosis(match: _Match, lines: list[str]) -> Diagnosis:
         evidence=evidence,
         source=DiagnosisSource.RULE,
         rule_id=rule.id,
-        # Proposing a next step is not running anything: there is no command
-        # here, so the default risk (unknown) and approval requirement stand.
+        # The risk stays unknown here; judging commands is the safety package's job.
         remediation=Remediation(
             explanation=rule.next_step.format_map(values),
+            argv=rule.command,
+            display_command=" ".join(rule.command),
             verification_description=rule.verification.format_map(values),
         ),
         limitations=rule.limitations,

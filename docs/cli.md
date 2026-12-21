@@ -18,7 +18,13 @@ Place the command after `--` so its own options are not parsed by WTF.
 See [runner.md](runner.md) for `run` options, signals and limitations, and
 [configuration.md](configuration.md) for settings.
 
+`wtf run --fix` can try a fix and verify it; see [remediation.md](remediation.md).
+
 ## Output
+
+Text in reports and messages is stripped of terminal control codes and likely
+secrets. If something goes wrong while WTF prepares a report, it says so and
+still exits with the command's status.
 
 `wtf run` leaves stdout to the command and writes its own messages to stderr.
 The other subcommands print their result on stdout.
@@ -31,10 +37,11 @@ stderr so that stdout stays parseable. Fields:
 |-------|---------|
 | `report_version` | Format version, currently 1 |
 | `source` | The redacted command, or the name of the log file |
-| `exit_status` | Status `wtf run` exits with; null for a log file |
+| `exit_status` | How the command ended the first time; null for a log file. After a `--fix` rerun, `wtf run` itself exits with the rerun's status |
 | `diagnoses` | Best first; empty when nothing matched or the command succeeded |
 | `context` | The reduced output, its evidence lines, and size and truncation facts |
 | `model_note` | What was sent to a local model, or why it gave no answer; empty when none was asked |
+| `fix` | The fix tried with `--fix`: command, risk, approval, exit status, verification; null otherwise |
 | `redactions` | Kind, position and length of each redaction, never the value |
 
 ## Exit codes

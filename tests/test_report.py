@@ -1,16 +1,24 @@
 import json
 import os
 import stat
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from wtf import history
 from wtf.core.errors import MissingInputError, SchemaError
-from wtf.core.models import Diagnosis, DiagnosticContext, Remediation
+from wtf.core.models import (
+    Diagnosis,
+    DiagnosticContext,
+    Remediation,
+    RiskLevel,
+    VerificationStatus,
+)
 from wtf.core.schema import parse_json
 from wtf.core.serialization import to_json
 from wtf.privacy import RedactionFinding
+from wtf.remediation import FixAttempt
 from wtf.report import Report, render, report_from_dict, report_to_dict
 
 CONTEXT = DiagnosticContext("make", "one\nerror: two", ("error: two",), "fallback", False, 900, 14)
@@ -34,10 +42,16 @@ REPORT = Report(
     diagnoses=(diagnosis("demo.first"), diagnosis("demo.second")),
     redactions=(RedactionFinding("PASSWORD", "context", 3, 12, "command"),),
 )
+FIXED = replace(
+    REPORT,
+    fix=FixAttempt(
+        "git fetch", RiskLevel.MODIFIES_FILES, True, 0, VerificationStatus.FAILED, "still fails"
+    ),
+)
 NO_MATCH = Report("build.log", None, CONTEXT, (), ())
 
 
-@pytest.mark.parametrize("report", [REPORT, NO_MATCH])
+@pytest.mark.parametrize("report", [REPORT, FIXED, NO_MATCH])
 def test_round_trip(report: Report) -> None:
     assert report_from_dict(parse_json(to_json(report_to_dict(report)))) == report
 
@@ -67,6 +81,13 @@ def test_verbose_render_adds_other_diagnoses_and_reduced_output() -> None:
     assert "Reduced output:\n  one\n  error: two" in text
 
 
+def test_render_includes_a_fix_attempt() -> None:
+    text = render(FIXED)
+    assert "[fix] git fetch: exit status 0" in text
+    assert text.endswith("[verify] failed: still fails")
+    assert "No command was executed" not in text
+
+
 def test_render_without_a_match_still_shows_evidence() -> None:
     text = render(NO_MATCH)
     assert "no rule matched" in text
@@ -94,6 +115,11 @@ class TestHistory:
 
     def test_nothing_saved_yet(self, tmp_path: Path) -> None:
         with pytest.raises(MissingInputError):
+            history.load_last(tmp_path)
+
+    def test_unreadable_file_is_reported(self, tmp_path: Path) -> None:
+        (tmp_path / "last_report.json").write_bytes(b"\xff")
+        with pytest.raises(SchemaError, match="cannot be read"):
             history.load_last(tmp_path)
 
     def test_damaged_file_is_reported(self, tmp_path: Path) -> None:

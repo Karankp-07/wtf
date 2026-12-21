@@ -20,7 +20,7 @@ labelled `GITHUB_TOKEN`, not `BEARER_TOKEN`.
 | 2. Headers | `Authorization: Bearer/Basic/token ...`, `Bearer <value>`, `X-Api-Key`, `Private-Token`, `Cookie`, `Set-Cookie` | `[REDACTED_BEARER_TOKEN]`, `[REDACTED_BASIC_AUTH]`, `[REDACTED_COOKIE]` |
 | 2. URLs | The password in `scheme://user:password@host` | `[REDACTED_PASSWORD]` |
 | 2. Assignments | `NAME=value`, `name: value`, `"name": "value"` where the name contains password, secret, token, api key, access key, private key, credential or session; also `?token=...` in URLs | by name: `PASSWORD`, `TOKEN`, `API_KEY`, `SECRET` and so on |
-| 2. Flags | `--password value`, `--token=value`, and `--password`, `value` as separate arguments | as above |
+| 2. Flags | `--password value`, `--db-password value`, `--token=value`, also when the value is a separate argument; `-u user:password` in a command | as above |
 | 3. Entropy | Strings of 24 or more characters that mix upper case, lower case and digits, have few vowels, and have at least 4.0 bits of entropy per character | `[REDACTED_HIGH_ENTROPY]` |
 | 4. Paths (off by default) | The project folder, the home folder, other users' home folders, and the username | `~/[PROJECT]`, `~`, `[USER]` |
 
@@ -61,8 +61,9 @@ the original arguments, which are kept in memory and never stored.
 
 ## Order in the pipeline
 
-WTF redacts the raw output first and reduces it afterwards, not the other way
-round. This is stricter:
+WTF removes terminal codes, then redacts, then reduces. A colour code inside a
+secret would otherwise hide it from the detectors and disappear later.
+Reducing last matters too:
 reduction shortens very long lines and could cut a secret in half, leaving a
 fragment no detector recognises. Redacting first also means evidence lines
 are already safe.
@@ -85,6 +86,8 @@ such as `{{s}}` with a description (prefix, alphabet, length), and
 
 ## Known limitations
 
+* Passwords attached to a short option, such as `mysql -pSECRET`, are not
+  recognised.
 * Redaction applies to WTF's report and everything derived from it. The
   command's own live output is shown on your terminal unchanged.
 * When output is truncated, a secret at the cut can lose the part that makes

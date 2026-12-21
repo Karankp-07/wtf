@@ -7,6 +7,7 @@ own messages go to stderr.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import signal
 import sys
@@ -19,16 +20,22 @@ from wtf.config import Config, load_config
 from wtf.core.errors import ModelError, SchemaError, WtfError
 from wtf.core.exit_codes import SIGNAL_EXIT_BASE, ExitCode
 from wtf.core.serialization import to_json
+from wtf.core.text import clean_text
 from wtf.diagnosis import load_builtin_rules
 from wtf.llm import OllamaClient
 from wtf.pipeline import Analyser
-from wtf.report import Report, render, report_to_dict
+from wtf.remediation import Fixer
+from wtf.report import Report, fix_lines, render, report_to_dict
+from wtf.safety import CommandAnalysis, analyse_text, classify
 
 _INTERRUPTED = SIGNAL_EXIT_BASE + signal.SIGINT
 
 
 def _say(message: str) -> None:
-    sys.stderr.write(message + "\n")
+    # Losing a message, because nobody reads stderr any more, is better than
+    # losing the command's exit status.
+    with contextlib.suppress(OSError):
+        print(clean_text(message), file=sys.stderr, flush=True)
 
 
 def _signal_name(signum: int) -> str:
@@ -90,6 +97,8 @@ def run(
     llm: bool | None,
     echo: bool,
     as_json: bool,
+    fix: bool,
+    assume_yes: bool,
 ) -> int:
     # Load everything that can fail before running the command, not after.
     config = _load_config(llm)
@@ -101,38 +110,92 @@ def run(
 
     stdout = getattr(sys.stderr if as_json else sys.stdout, "buffer", None)
     stderr = getattr(sys.stderr, "buffer", None)
-    # Anything printed through the text layer must appear before the command's output.
-    sys.stdout.flush()
-    sys.stderr.flush()
-    result = run_command(
-        command,
-        RunOptions(
-            timeout=config.timeout,
-            max_output_bytes=config.max_output_bytes,
-            forward_signals=True,
-        ),
-        echo_stdout=stdout if echo else None,
-        echo_stderr=stderr if echo else None,
+    options = RunOptions(
+        timeout=config.timeout,
+        max_output_bytes=config.max_output_bytes,
+        forward_signals=True,
     )
-    for line in _describe_run(result):
-        _say(f"[runner] {line}")
 
+    def execute(argv: Sequence[str]) -> RunResult:
+        # Anything printed through the text layer must appear before the command's output.
+        sys.stdout.flush()
+        sys.stderr.flush()
+        result = run_command(
+            argv,
+            options,
+            echo_stdout=stdout if echo else None,
+            echo_stderr=stderr if echo else None,
+        )
+        for line in _describe_run(result):
+            _say(analyser.printable(f"[runner] {line}"))
+        return result
+
+    result = execute(command)
     status = result.wrapper_exit_code
     # Success needs no explanation, and neither does the user pressing Ctrl-C.
     failed = status not in (ExitCode.SUCCESS, _INTERRUPTED)
-    if failed or as_json:
+    if not failed and not as_json:
+        return status
+
+    try:
         report = analyser.analyse_run(result)
+        if not as_json:
+            _say(render(report))
         if failed:
             _save(report, config)
+        if failed and fix and (chosen := _choose_fix(report)) is not None:
+            fixer = Fixer(
+                run=execute,
+                say=_say,
+                confirm=lambda question: _ask(question).lower() in ("y", "yes"),
+                redactor=analyser.redactor,
+                assume_yes=assume_yes,
+            )
+            attempt, rerun = fixer.attempt(chosen, command)
+            if rerun is not None:
+                status = rerun.wrapper_exit_code
+            report = dataclasses.replace(report, fix=attempt)
+            _save(report, config)
+            if not as_json:
+                _say("\n".join(fix_lines(attempt)))
         if as_json:
             print(to_json(report_to_dict(report)))
-        else:
-            _say(render(report))
+    except KeyboardInterrupt:
+        _say("[wtf] interrupted")
+    except Exception as exc:
+        # The command has already run. A bug here must not hide how it ended.
+        _say(f"[wtf] could not finish the report ({exc.__class__.__name__})")
     return status
 
 
+def _ask(question: str) -> str:
+    """One line from the user. End of input counts as an empty answer."""
+    print(question, end="", file=sys.stderr, flush=True)
+    return sys.stdin.readline().strip() if sys.stdin else ""
+
+
+def _choose_fix(report: Report) -> CommandAnalysis | None:
+    """The command to try: the best rule's, or one the user types instead.
+
+    A command from a model is shown in the report but never offered here.
+    """
+    remediation = report.diagnoses[0].remediation if report.diagnoses else None
+    suggested = remediation.argv if remediation is not None else ()
+    if suggested:
+        prompt = f"[fix] Enter to try `{' '.join(suggested)}`, or type a command, or `skip`: "
+    else:
+        prompt = "[fix] Type a command to try, or Enter to skip: "
+    answer = _ask(prompt)
+    if answer == "skip" or not (answer or suggested):
+        return None
+    return analyse_text(answer) if answer else classify(suggested)
+
+
 def _show(report: Report, *, as_json: bool, verbose: bool) -> int:
-    print(to_json(report_to_dict(report)) if as_json else render(report, verbose=verbose))
+    if as_json:
+        print(to_json(report_to_dict(report)))
+    else:
+        print(clean_text(render(report, verbose=verbose)))
     return ExitCode.SUCCESS
 
 
@@ -146,7 +209,7 @@ def diagnose_file(path: Path, *, llm: bool | None, as_json: bool) -> int:
 def explain_last(*, as_json: bool) -> int:
     report = history.load_last(paths.state_dir())
     if not as_json:
-        print(f"Last failure: {report.source}")
+        print(clean_text(f"Last failure: {report.source}"))
     return _show(report, as_json=as_json, verbose=True)
 
 

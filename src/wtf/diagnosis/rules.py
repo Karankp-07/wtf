@@ -19,6 +19,7 @@ A rule file is JSON:
           "root_cause": "The compiler could not find {header}.",
           "next_step": "Check that the package providing {header} is installed.",
           "verification": "Rerun the original build.",
+          "command": ["git", "status"],
           "limitations": ["..."]
         }
       ]
@@ -35,7 +36,9 @@ startup with the path of the problem instead of misbehaving later:
 * templates only use `{name}` placeholders that the rule extracts, and every
   extracted value is used.
 
-Patterns are case-insensitive.
+Patterns are case-insensitive. `command` is optional and is used exactly as
+written: extracted values come from the output of another program, so they are
+never placed into a command.
 """
 
 from __future__ import annotations
@@ -80,6 +83,8 @@ class Rule:
     root_cause: str
     next_step: str
     verification: str
+    # A fixed command that helps, offered by `wtf run --fix`. Often empty.
+    command: tuple[str, ...]
     limitations: tuple[str, ...]
 
 
@@ -178,6 +183,7 @@ def _rule(data: object, path: str) -> Rule:
         used |= _check_template(template, names, f"{path}.{key}")
     if unused := sorted(names - used):
         raise SchemaError(f"{path}.extract.{unused[0]}", "not used by any template")
+    command = reader.texts("command", required=False)
     limitations = reader.texts("limitations", required=False)
     for i, limitation in enumerate(limitations):
         if not limitation.strip():
@@ -195,6 +201,7 @@ def _rule(data: object, path: str) -> Rule:
         root_cause=templates["root_cause"],
         next_step=templates["next_step"],
         verification=templates["verification"],
+        command=command,
         limitations=limitations,
     )
 

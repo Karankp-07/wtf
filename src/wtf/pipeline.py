@@ -1,12 +1,14 @@
-"""Analysis of a failure: redact, reduce, then diagnose.
+"""Analysis of a failure: clean, redact, reduce, then diagnose.
 
-Redaction comes first, so every later step only sees redacted text. Rules are
+Terminal codes are removed before redaction, because one inside a secret would
+hide it. Every later step only sees redacted text. Rules are
 tried before the model, which is asked only when it is enabled and no rule
 matched.
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 from wtf.capture import BoundedCapture, RunResult
@@ -14,13 +16,24 @@ from wtf.config import Config
 from wtf.core.errors import ModelError
 from wtf.core.exit_codes import ExitCode
 from wtf.core.models import Diagnosis, DiagnosticContext
+from wtf.core.text import clean_line, clean_text
 from wtf.diagnosis import diagnose, load_builtin_rules
 from wtf.llm import OllamaClient, diagnose_with_model
 from wtf.parsing import reduce_log
 from wtf.privacy import RedactionConfig, RedactionFinding, Redactor
 from wtf.report import Report
+from wtf.safety import analyse_text
 
 _READ_CHUNK_BYTES = 64 * 1024
+
+
+def _with_risk(diagnosis: Diagnosis) -> Diagnosis:
+    """Judge the suggested command independently of whoever suggested it."""
+    remediation = diagnosis.remediation
+    if remediation is None or not remediation.display_command:
+        return diagnosis
+    risk = analyse_text(remediation.display_command).risk
+    return replace(diagnosis, remediation=replace(remediation, risk=risk))
 
 
 class Analyser:
@@ -29,7 +42,7 @@ class Analyser:
     def __init__(self, config: Config) -> None:
         self._max_output_bytes = config.max_output_bytes
         self._rules = load_builtin_rules()
-        self._redactor = Redactor(
+        self.redactor = Redactor(
             RedactionConfig.for_current_user(entropy=config.redact_entropy)
             if config.mask_paths
             else RedactionConfig(entropy=config.redact_entropy)
@@ -40,10 +53,14 @@ class Analyser:
             else None
         )
 
+    def printable(self, message: str) -> str:
+        """`message` made safe to show: without terminal codes or likely secrets."""
+        return self.redactor.redact(clean_text(message)).text
+
     def analyse_run(self, result: RunResult) -> Report:
         """Analyse a finished command from its stdout followed by its stderr."""
         record = result.record
-        argv, command_findings = self._redactor.redact_argv(record.argv)
+        argv, command_findings = self.redactor.redact_argv(record.argv)
         parts = [record.stdout_text, record.stderr_text, result.launch_error or ""]
         return self._analyse(
             "\n".join(part.rstrip("\n") for part in parts if part),
@@ -65,7 +82,7 @@ class Analyser:
                 capture.add(chunk)
         return self._analyse(
             capture.text(),
-            source=path.name,
+            source=clean_line(path.name),
             exit_status=None,
             truncated=capture.truncated,
             original_bytes=capture.total_bytes,
@@ -81,7 +98,7 @@ class Analyser:
         original_bytes: int | None,
         command_findings: tuple[RedactionFinding, ...] = (),
     ) -> Report:
-        redaction = self._redactor.redact(text)
+        redaction = self.redactor.redact(clean_text(text))
         context = reduce_log(
             redaction.text,
             reference=source,
@@ -98,7 +115,7 @@ class Analyser:
             source=source,
             exit_status=exit_status,
             context=context,
-            diagnoses=diagnoses,
+            diagnoses=tuple(_with_risk(diagnosis) for diagnosis in diagnoses),
             redactions=(*command_findings, *redaction.findings),
             model_note=model_note,
         )

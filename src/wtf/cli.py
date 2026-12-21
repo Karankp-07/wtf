@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import argparse
 import io
+import math
+import os
+import signal
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from typing import NoReturn
+from typing import NoReturn, TextIO
 
 from wtf import __version__, commands
 from wtf.capture import MIN_MAX_OUTPUT_BYTES
 from wtf.core.errors import WtfError
-from wtf.core.exit_codes import ExitCode
+from wtf.core.exit_codes import SIGNAL_EXIT_BASE, ExitCode
 
 DESCRIPTION = (
     "WTF: a local-first terminal diagnostic and remediation engine.\n"
@@ -54,8 +57,8 @@ def _positive_float(value: str) -> float:
         number = float(value)
     except ValueError:
         raise argparse.ArgumentTypeError(f"not a number: {value}") from None
-    if not number > 0:
-        raise argparse.ArgumentTypeError("must be greater than 0")
+    if not 0 < number < math.inf:
+        raise argparse.ArgumentTypeError("must be a finite number greater than 0")
     return number
 
 
@@ -107,6 +110,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_llm_option(run)
     run.add_argument(
+        "--fix",
+        action="store_true",
+        help="after a failure, offer to run a fix and then rerun the command",
+    )
+    run.add_argument(
+        "--yes", action="store_true", help="with --fix, do not ask before read-only commands"
+    )
+    run.add_argument(
         "argv",
         nargs=argparse.REMAINDER,
         metavar="-- COMMAND [ARG ...]",
@@ -155,6 +166,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             llm=args.llm,
             echo=not args.no_echo,
             as_json=args.json,
+            fix=args.fix,
+            assume_yes=args.yes,
         )
     if args.command == "diagnose":
         return commands.diagnose_file(args.input, llm=args.llm, as_json=args.json)
@@ -180,15 +193,32 @@ def run_guarded(argv: Sequence[str] | None = None) -> int:
         # Expected failure: its message is written to be safe to show.
         sys.stderr.write(f"wtf: error: {exc}\n")
         return exc.exit_code
+    except KeyboardInterrupt:
+        return SIGNAL_EXIT_BASE + signal.SIGINT
     except Exception as exc:  # a bug; report the type only, never a traceback or data
         sys.stderr.write(f"wtf: internal error: {exc.__class__.__name__}\n")
         return ExitCode.INTERNAL
 
 
+def _flush_or_discard(stream: TextIO) -> None:
+    """Flush a stream, or drop what is left when nobody reads it any more.
+
+    Otherwise Python fails to flush it at exit and replaces our exit status.
+    """
+    try:
+        stream.flush()
+    except OSError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+
+
 def entrypoint() -> None:
-    # Output may contain characters the console cannot show. Printing them escaped
-    # is better than failing and losing the command's exit status.
-    for stream in (sys.stdout, sys.stderr):
+    # Text may contain characters that a stream's encoding cannot represent.
+    # Escaping them is better than failing and losing the command's exit status.
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(errors="backslashreplace")
-    sys.exit(int(run_guarded()))
+    status = int(run_guarded())
+    for stream in (sys.stdout, sys.stderr):
+        _flush_or_discard(stream)
+    # Windows statuses are unsigned; sys.exit needs the same 32 bits as a signed number.
+    sys.exit(status - (1 << 32) if status >= 1 << 31 else status)

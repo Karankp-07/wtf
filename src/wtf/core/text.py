@@ -1,4 +1,8 @@
-"""Turning raw terminal output into clean lines."""
+"""Turning raw terminal output into clean, printable text.
+
+Cleaning must come before redaction: a colour code in the middle of a secret
+would hide it from the detectors and vanish afterwards.
+"""
 
 from __future__ import annotations
 
@@ -6,9 +10,15 @@ import re
 
 # CSI sequences (colours, cursor moves), OSC sequences (titles, links), and
 # two-character escapes.
-_ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
-# Control characters other than tab.
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+_ANSI = re.compile(
+    r"(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]"
+)
+# Control characters other than tab, then invisible characters: zero-width ones,
+# text direction overrides, and the Unicode line and paragraph separators.
+_CONTROL = re.compile(
+    r"[\x00-\x08\x0b-\x1f\x7f-\x9f"
+    r"\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]"
+)
 
 MAX_LINE_CHARS = 1000
 _KEEP_HEAD_CHARS = 600
@@ -35,6 +45,11 @@ def split_lines(text: str) -> list[str]:
     if text.endswith("\n"):
         lines.pop()
     return [clean_line(line) for line in lines]
+
+
+def clean_text(text: str) -> str:
+    """Every line cleaned, keeping the line structure."""
+    return "\n".join(split_lines(text))
 
 
 def cap_line(line: str) -> str:

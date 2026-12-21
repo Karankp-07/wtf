@@ -25,8 +25,9 @@ wtf rules list
 | `pip.no_matching_distribution` | `No matching distribution found`, `Could not find a version` | the requirement |
 
 Each diagnosis gives a root cause, a next step and how to verify the fix.
-Rules never include a command to run: a next step is advice, and running
-anything is a separate, approval-gated stage. Where a common "fix" is
+A rule can also name a command that helps, which `wtf run --fix` can offer
+(see [remediation.md](remediation.md)). It is fixed text: nothing taken from
+the output is ever placed into a command. Where a common "fix" is
 harmful, the next step says so (for example `git push --force`, `chmod 777`,
 `npm --force`).
 
@@ -81,6 +82,7 @@ are capped at 120 characters.
       "root_cause": "Python could not import {module}.",
       "next_step": "Check that the project's dependencies are installed.",
       "verification": "Rerun the original command.",
+      "command": ["git", "status"],
       "limitations": ["Optional: known blind spots of this rule."]
     }
   ]

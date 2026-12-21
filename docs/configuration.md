@@ -20,7 +20,7 @@ save_last = true             # keep the last report for `wtf explain --last`
 enabled = false              # ask a local model when no rule matches
 model = ""                   # required when enabled
 url = "http://127.0.0.1:11434"   # must be on this machine
-timeout = 60.0               # seconds to wait for an answer
+timeout = 60.0               # seconds to wait for an answer, at most 3600
 ```
 
 See [local-model.md](local-model.md) for what the model receives.

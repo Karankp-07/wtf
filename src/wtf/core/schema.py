@@ -15,6 +15,7 @@ the data may contain secrets.
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Callable, Mapping
 from datetime import datetime
 from enum import Enum
@@ -97,7 +98,13 @@ class ObjectReader:
             return None
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise SchemaError(self._sub(key), "expected a number or null")
-        return float(value)
+        try:
+            number = float(value)
+        except OverflowError:  # an integer too large for a float
+            number = math.inf
+        if not math.isfinite(number):
+            raise SchemaError(self._sub(key), "expected a finite number")
+        return number
 
     def texts(self, key: str, required: bool = True) -> tuple[str, ...]:
         value = self._get(key, required=required)
@@ -175,3 +182,5 @@ def parse_json(text: str, path: str = "$") -> object:
     except json.JSONDecodeError as exc:
         # Report position only; the text itself may contain secrets.
         raise SchemaError(path, f"invalid JSON at line {exc.lineno}, column {exc.colno}") from None
+    except (ValueError, RecursionError):  # numbers or nesting beyond what Python accepts
+        raise SchemaError(path, "JSON is too large or too deeply nested") from None

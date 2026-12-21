@@ -189,6 +189,19 @@ def test_invalid_json_error_does_not_echo_content() -> None:
     assert "ghp_" not in str(info.value)
 
 
+@pytest.mark.parametrize("text", ["[" * 100_000, '{"a": ' * 100_000])
+def test_absurd_json_is_a_schema_error(text: str) -> None:
+    with pytest.raises(SchemaError):
+        parse_json(text)
+
+
+@pytest.mark.parametrize("number", ["1e999", "NaN", "1" + "0" * 400])
+def test_numbers_must_be_finite(number: str) -> None:
+    text = to_json(diagnosis_to_dict(DIAGNOSIS)).replace("0.9", number)
+    with pytest.raises(SchemaError, match="finite"):
+        diagnosis_from_dict(parse_json(text))
+
+
 def test_to_json_rejects_nan() -> None:
     with pytest.raises(ValueError):
         to_json({"value": float("nan")})

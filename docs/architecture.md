@@ -13,15 +13,15 @@ safety     classify the risk of a proposed fix
 remediate  run an approved fix, then verify the original check
 ```
 
-`wtf run` performs the first four steps. Safety and remediation are not built
-yet; see [roadmap.md](roadmap.md).
+The last two steps only happen with `wtf run --fix`; see
+[remediation.md](remediation.md).
 
 stdout is analysed first and stderr after it. The two are captured separately,
 so the order in which their lines were interleaved is not known.
 
 Redaction runs before reduction, not after: reduction shortens very long
 lines and could cut a secret in half, leaving a fragment no detector
-recognises. See [privacy.md](privacy.md).
+recognises. Terminal codes are removed before both. See [privacy.md](privacy.md).
 
 ## Packages
 
@@ -33,8 +33,10 @@ recognises. See [privacy.md](privacy.md).
 | `wtf.privacy` | Redacting likely secrets | `wtf.core` |
 | `wtf.diagnosis` | Loading rules and matching them against a `DiagnosticContext` | `wtf.core` |
 | `wtf.llm` | Asking a local model and validating its answer | `wtf.core`, `wtf.parsing` |
+| `wtf.safety` | Classifying commands and deciding what may run | `wtf.core` |
+| `wtf.remediation` | Running an approved fix and verifying it | `wtf.core`, `wtf.capture`, `wtf.privacy`, `wtf.safety` |
 | `wtf.config`, `wtf.paths` | Settings and file locations | `wtf.core`, `wtf.capture`, `wtf.llm` |
-| `wtf.report`, `wtf.history` | The result of an analysis: rendering, JSON, saving the last one | `wtf.core`, `wtf.privacy` |
+| `wtf.report`, `wtf.history` | The result of an analysis: rendering, JSON, saving the last one | `wtf.core`, `wtf.privacy`, `wtf.remediation` |
 | `wtf.pipeline` | Running the steps in order: redact, reduce, diagnose | the packages above |
 | `wtf.cli`, `wtf.commands` | Parsing arguments; connecting the packages and printing results | all of the above |
 

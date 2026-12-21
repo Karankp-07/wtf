@@ -91,10 +91,6 @@ class ExecutionRecord:
             "ExecutionRecord byte counts must not be negative",
         )
 
-    @property
-    def succeeded(self) -> bool:
-        return self.exit_code == 0
-
 
 @dataclass(frozen=True, slots=True)
 class DiagnosticContext:
