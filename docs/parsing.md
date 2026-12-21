@@ -4,11 +4,8 @@
 short text that keeps the lines needed to understand a failure, plus those
 lines listed separately as evidence.
 
-Try it on any log:
-
-```sh
-python scripts/reduce_log.py tests/fixtures/logs/many_warnings_one_error.log
-```
+Try it on any log with `wtf diagnose --input FILE`; `wtf explain --last` then
+shows the full reduced output.
 
 ## Parsers
 

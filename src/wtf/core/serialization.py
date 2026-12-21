@@ -191,5 +191,5 @@ def diagnosis_from_dict(data: object, path: str = "diagnosis") -> Diagnosis:
 
 
 def to_json(data: JsonDict) -> str:
-    # allow_nan=False: NaN and Infinity are not valid JSON.
-    return json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2)
+    # ASCII output survives any console encoding. NaN and Infinity are not valid JSON.
+    return json.dumps(data, ensure_ascii=True, allow_nan=False, indent=2)

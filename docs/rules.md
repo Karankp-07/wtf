@@ -114,5 +114,4 @@ code 65 and the path of the bad field, for example
   diagnosis names the likely cause, not a certain one.
 * Matching is by text. A tool that changes its wording can stop a rule from
   matching until the rule is updated.
-* Only the built-in catalogue is loaded. User-defined rule files are planned
-  with configuration (M6).
+* Only the built-in catalogue is loaded; there are no user-defined rule files.

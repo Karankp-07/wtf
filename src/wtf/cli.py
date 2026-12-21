@@ -1,29 +1,18 @@
-"""Command line interface.
-
-The CLI parses arguments and dispatches to services. It must not contain
-parsing, redaction, policy, or model logic itself.
-"""
+"""Command line parsing, dispatch and the top-level error policy."""
 
 from __future__ import annotations
 
 import argparse
-import signal
+import io
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import NoReturn
 
-from wtf import __version__
-from wtf.capture import (
-    DEFAULT_MAX_OUTPUT_BYTES,
-    MIN_MAX_OUTPUT_BYTES,
-    RunOptions,
-    RunResult,
-    run_command,
-)
+from wtf import __version__, commands
+from wtf.capture import MIN_MAX_OUTPUT_BYTES
 from wtf.core.errors import WtfError
 from wtf.core.exit_codes import ExitCode
-from wtf.diagnosis import load_builtin_rules
 
 DESCRIPTION = (
     "WTF: a local-first terminal diagnostic and remediation engine.\n"
@@ -99,11 +88,15 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--max-output-bytes",
         type=_output_limit,
-        default=DEFAULT_MAX_OUTPUT_BYTES,
         metavar="N",
-        help=f"bytes kept per stream (default {DEFAULT_MAX_OUTPUT_BYTES})",
+        help="bytes kept per stream",
     )
     run.add_argument("--no-echo", action="store_true", help="capture output without printing it")
+    run.add_argument(
+        "--json",
+        action="store_true",
+        help="print the report as JSON on stdout; the command's own output goes to stderr",
+    )
     run.add_argument(
         "argv",
         nargs=argparse.REMAINDER,
@@ -113,9 +106,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     diagnose = sub.add_parser("diagnose", help="diagnose a previously captured log file")
     diagnose.add_argument("-i", "--input", required=True, type=_existing_file, help="log file")
+    diagnose.add_argument("--json", action="store_true", help="print the report as JSON")
 
-    explain = sub.add_parser("explain", help="explain a previous diagnosis")
-    explain.add_argument("--last", action="store_true", help="explain the most recent diagnosis")
+    explain = sub.add_parser("explain", help="show a previous diagnosis in full")
+    explain.add_argument(
+        "--last", action="store_true", required=True, help="the most recent diagnosis"
+    )
+    explain.add_argument("--json", action="store_true", help="print the report as JSON")
 
     rules = sub.add_parser("rules", help="inspect diagnostic rules")
     rules_sub = rules.add_subparsers(dest="rules_command", metavar="ACTION", required=True)
@@ -129,83 +126,6 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _format_seconds(ms: int) -> str:
-    return f"{ms / 1000:.2f}s"
-
-
-def _signal_name(signum: int) -> str:
-    try:
-        return signal.Signals(signum).name
-    except ValueError:
-        return f"signal {signum}"
-
-
-def _report_run(result: RunResult) -> None:
-    """Tell the user, on stderr, exactly what happened to the command and its output."""
-    record = result.record
-    lines: list[str] = []
-    elapsed = _format_seconds(record.duration_ms)
-    if result.launch_error is not None:
-        lines.append(f"could not start command: {result.launch_error}")
-    elif result.timed_out:
-        lines.append(f"command timed out after {elapsed} and was terminated")
-    elif result.term_signal is not None:
-        name = _signal_name(result.term_signal)
-        lines.append(f"command was terminated by {name} after {elapsed}")
-    else:
-        lines.append(f"command exited with status {record.exit_code} after {elapsed}")
-
-    for name, truncated, total, text in (
-        ("stdout", record.stdout_truncated, record.stdout_bytes, record.stdout_text),
-        ("stderr", record.stderr_truncated, record.stderr_bytes, record.stderr_text),
-    ):
-        if name in result.incomplete_streams:
-            lines.append(
-                f"{name} was still open after the command exited (a background process may "
-                "hold it); captured output may be incomplete"
-            )
-        elif truncated:
-            kept = len(text.encode("utf-8", errors="replace"))
-            lines.append(f"{name} truncated: kept about {kept} of {total} bytes")
-
-    if result.wrapper_exit_code != ExitCode.SUCCESS and result.launch_error is None:
-        lines.append("diagnosis is not available yet (planned for milestone M6)")
-    for line in lines:
-        sys.stderr.write(f"[runner] {line}\n")
-
-
-def _run(args: argparse.Namespace, command: list[str]) -> int:
-    options = RunOptions(
-        timeout=args.timeout,
-        max_output_bytes=args.max_output_bytes,
-        forward_signals=True,
-    )
-    echo_out = None if args.no_echo else getattr(sys.stdout, "buffer", None)
-    echo_err = None if args.no_echo else getattr(sys.stderr, "buffer", None)
-    # Anything we printed through the text layer must appear before the child's output.
-    sys.stdout.flush()
-    sys.stderr.flush()
-    result = run_command(command, options, echo_stdout=echo_out, echo_stderr=echo_err)
-    _report_run(result)
-    return result.wrapper_exit_code
-
-
-def _rules_list() -> int:
-    rule_set = load_builtin_rules()
-    id_width = max(len("ID"), *(len(rule.id) for rule in rule_set.rules))
-    category_width = max(len("CATEGORY"), *(len(rule.category) for rule in rule_set.rules))
-    print(f"{'ID':<{id_width}}  {'CATEGORY':<{category_width}}  TITLE")
-    for rule in rule_set.rules:
-        print(f"{rule.id:<{id_width}}  {rule.category:<{category_width}}  {rule.title}")
-    print(f"\n{len(rule_set.rules)} built-in rules (rule format version {rule_set.format_version})")
-    return ExitCode.SUCCESS
-
-
-def _not_implemented(command: str, milestone: str) -> int:
-    sys.stderr.write(f"wtf {command}: not implemented yet, planned for milestone {milestone}.\n")
-    return ExitCode.NOT_IMPLEMENTED
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     try:
@@ -214,23 +134,28 @@ def main(argv: Sequence[str] | None = None) -> int:
         return exc.code
 
     if args.command == "run":
-        command = list(args.argv)
-        if command[:1] == ["--"]:
-            command = command[1:]
+        command = args.argv[1:] if args.argv[:1] == ["--"] else args.argv
         if not command:
             sys.stderr.write("wtf run: no command given (usage: wtf run -- COMMAND [ARG ...])\n")
             return ExitCode.USAGE
-        return _run(args, command)
+        return commands.run(
+            command,
+            timeout=args.timeout,
+            max_output_bytes=args.max_output_bytes,
+            echo=not args.no_echo,
+            as_json=args.json,
+        )
     if args.command == "diagnose":
-        return _not_implemented("diagnose", "M6")
+        return commands.diagnose_file(args.input, as_json=args.json)
     if args.command == "explain":
-        return _not_implemented("explain", "M6")
+        return commands.explain_last(as_json=args.json)
     if args.command == "rules":
-        return _rules_list()
+        return commands.list_rules()
     if args.command == "config":
-        return _not_implemented("config show", "M6")
+        return commands.show_config()
     if args.command == "doctor":
-        return _not_implemented("doctor", "M7")
+        sys.stderr.write("wtf doctor: not implemented yet, planned for milestone M7.\n")
+        return ExitCode.NOT_IMPLEMENTED
 
     # No subcommand: show help and report a usage error.
     parser.print_help(sys.stderr)
@@ -251,4 +176,9 @@ def run_guarded(argv: Sequence[str] | None = None) -> int:
 
 
 def entrypoint() -> None:
+    # Output may contain characters the console cannot show. Printing them escaped
+    # is better than failing and losing the command's exit status.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="backslashreplace")
     sys.exit(int(run_guarded()))

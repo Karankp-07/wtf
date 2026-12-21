@@ -2,7 +2,7 @@
 
 ## Pipeline
 
-The planned flow for a failed command:
+The flow for a failed command:
 
 ```
 capture    run the command, keep bounded stdout and stderr
@@ -13,10 +13,11 @@ safety     classify the risk of a proposed fix
 remediate  run an approved fix, then verify the original check
 ```
 
-Today `wtf run` performs capture only. Privacy, parsing and rule-based
-diagnosis are built and tested as libraries and are wired into `wtf run` in
-milestone M6. The local model, safety and remediation are not built yet; see
-[roadmap.md](roadmap.md).
+`wtf run` performs the first four steps, using rules only. The local model,
+safety and remediation are not built yet; see [roadmap.md](roadmap.md).
+
+stdout is analysed first and stderr after it. The two are captured separately,
+so the order in which their lines were interleaved is not known.
 
 Redaction runs before reduction, not after: reduction shortens very long
 lines and could cut a secret in half, leaving a fragment no detector
@@ -31,7 +32,10 @@ recognises. See [privacy.md](privacy.md).
 | `wtf.parsing` | Turning output into a `DiagnosticContext` | `wtf.core` |
 | `wtf.privacy` | Redacting likely secrets | `wtf.core` |
 | `wtf.diagnosis` | Loading rules and matching them against a `DiagnosticContext` | `wtf.core` |
-| `wtf.cli` | Parsing arguments and calling the packages; no domain logic | all of the above |
+| `wtf.config`, `wtf.paths` | Settings and file locations | `wtf.core`, `wtf.capture` |
+| `wtf.report`, `wtf.history` | The result of an analysis: rendering, JSON, saving the last one | `wtf.core`, `wtf.privacy` |
+| `wtf.pipeline` | Running the steps in order: redact, reduce, diagnose | the packages above |
+| `wtf.cli`, `wtf.commands` | Parsing arguments; connecting the packages and printing results | all of the above |
 
 ## Error policy
 
@@ -41,6 +45,7 @@ WTF uses exceptions, defined in `src/wtf/core/errors.py`.
 |-----------|-------------|-----------|
 | `WtfError` | Base class for every expected failure | its `exit_code` |
 | `ValidationError` | A core object is built with values that break its rules | 70 |
+| `MissingInputError` | Something the user asked for does not exist | 66 |
 | `SchemaError` | Serialized data (JSON, rules, model output) is malformed | 65 |
 
 * Expected failures raise a `WtfError` subclass. The CLI prints its message and
@@ -65,8 +70,8 @@ checked when they are created.
 
 `confidence_estimate` is an estimate, not a calibrated probability.
 
-`ExecutionRecord` holds raw output and is never redacted by itself. Redaction
-(M4) must run before data reaches a model or disk.
+`ExecutionRecord` holds raw output and stays in memory. Only the redacted
+report built from it is printed, saved, or passed on.
 
 ## JSON format
 

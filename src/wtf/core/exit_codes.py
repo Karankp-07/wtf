@@ -16,6 +16,8 @@ class ExitCode(IntEnum):
     USAGE = 64
     # Input data (a log, a rule file, model output) is malformed.
     DATA_ERROR = 65
+    # Requested input does not exist (for example, no saved diagnosis yet).
+    NO_INPUT = 66
     # The subcommand is part of the CLI contract but not built yet.
     # Never reported as success.
     NOT_IMPLEMENTED = 69

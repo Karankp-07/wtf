@@ -4,12 +4,8 @@ WTF redacts likely secrets before inference and before anything is stored.
 Redaction reduces exposure; it does not guarantee that every secret is found.
 The code is in `src/wtf/privacy/`.
 
-Try it on any file (secret values are never printed in the report):
-
-```sh
-python scripts/redact_file.py some.log
-python scripts/redact_file.py some.log --mask-paths
-```
+To see what is redacted in a log, run `wtf diagnose --input FILE --json`: the
+`redactions` field lists each finding, never the value.
 
 ## What is detected
 
@@ -58,11 +54,10 @@ so they are safe to print and store. A one-line summary looks like:
 redacted 3 likely secrets (GITHUB_TOKEN x1, PASSWORD x2)
 ```
 
-For an `ExecutionRecord`, the command, argument list, working directory,
-stdout and stderr are all redacted, and each finding names its field. The
-redacted record is for display, inference and storage only. Its arguments may
-no longer run, so verification (M9) must rerun the original, unredacted
-command, which is kept in memory only.
+The command line is redacted as an argument list, so a secret that follows its
+flag as a separate argument (`--password`, `value`) is caught even when it
+contains spaces. A redacted command is for display only; rerunning one uses
+the original arguments, which are kept in memory and never stored.
 
 ## Order in the pipeline
 
@@ -90,6 +85,10 @@ such as `{{s}}` with a description (prefix, alphabet, length), and
 
 ## Known limitations
 
+* Redaction applies to WTF's report and everything derived from it. The
+  command's own live output is shown on your terminal unchanged.
+* When output is truncated, a secret at the cut can lose the part that makes
+  it recognisable.
 * A secret split across lines, or encoded (base64 of a token, URL-encoded),
   is not recognised.
 * Secrets with no known format, no telling name and low randomness (for

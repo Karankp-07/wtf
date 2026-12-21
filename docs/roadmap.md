@@ -11,7 +11,7 @@ tests pass, its behaviour is documented, and it can be demonstrated.
 | M3 Log parsing and reduction | done | Evidence lines kept, repeated noise collapsed, fixture tests pass |
 | M4 Redaction | done | Synthetic secret corpus passes, false-positive cases tested |
 | M5 Rule engine | done | Rules validated at startup, deterministic match tests, `wtf rules list` works |
-| M6 Diagnostic orchestration | planned | `wtf run` and `wtf diagnose --input` produce a report and `--json` output (first MVP) |
+| M6 Diagnostic orchestration | done | `wtf run` and `wtf diagnose --input` produce a report and `--json` output (first MVP) |
 | M7 Ollama fallback | planned | Fake HTTP server tests, unavailable/timeout/bad JSON handled, `wtf doctor` reports status |
 | M8 Risk analysis and approval | planned | Unknown syntax denied, explicit approval flow, audit-safe record |
 | M9 Remediation and verification | planned | Passed / Failed / Inconclusive / NotRun reported honestly |
