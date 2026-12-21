@@ -15,10 +15,10 @@ tests pass, its behaviour is documented, and it can be demonstrated.
 | M7 Ollama fallback | done | Fake HTTP server tests, unavailable/timeout/bad JSON handled, `wtf doctor` reports status |
 | M8 Risk analysis and approval | done | Unknown syntax denied, explicit approval flow, audit-safe record |
 | M9 Remediation and verification | done | Passed / Failed / Inconclusive / NotRun reported honestly |
-| M10 Shell metadata hooks | planned | Hook records command, cwd, exit status only |
+| M10 Shell metadata hooks | done | Hook records command, cwd, exit status only |
 | M11 Benchmarks and polish | planned | Measured results published with methodology |
 
 ## Platform support
 
 Linux is the primary target. `wtf run` also works on Windows, and CI runs the
-test suite on both. Shell hooks (M10) will be Linux-only.
+test suite on both. The bash hook is tested on Linux.

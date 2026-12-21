@@ -36,26 +36,29 @@ def _with_risk(diagnosis: Diagnosis) -> Diagnosis:
     return replace(diagnosis, remediation=replace(remediation, risk=risk))
 
 
+def make_redactor(config: Config) -> Redactor:
+    if config.mask_paths:
+        return Redactor(RedactionConfig.for_current_user(entropy=config.redact_entropy))
+    return Redactor(RedactionConfig(entropy=config.redact_entropy))
+
+
+def printable(message: str, redactor: Redactor) -> str:
+    """`message` made safe to show or store: without terminal codes or likely secrets."""
+    return redactor.redact(clean_text(message)).text
+
+
 class Analyser:
     """Everything needed to analyse a failure, loaded and checked up front."""
 
     def __init__(self, config: Config) -> None:
         self._max_output_bytes = config.max_output_bytes
         self._rules = load_builtin_rules()
-        self.redactor = Redactor(
-            RedactionConfig.for_current_user(entropy=config.redact_entropy)
-            if config.mask_paths
-            else RedactionConfig(entropy=config.redact_entropy)
-        )
+        self.redactor = make_redactor(config)
         self._model = (
             OllamaClient(config.llm_url, config.llm_model, config.llm_timeout)
             if config.llm_enabled
             else None
         )
-
-    def printable(self, message: str) -> str:
-        """`message` made safe to show: without terminal codes or likely secrets."""
-        return self.redactor.redact(clean_text(message)).text
 
     def analyse_run(self, result: RunResult) -> Report:
         """Analyse a finished command from its stdout followed by its stderr."""

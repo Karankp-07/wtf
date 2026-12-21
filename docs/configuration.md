@@ -14,7 +14,7 @@ entropy = true               # redact long random-looking strings
 mask_paths = false           # mask home and project folders and the username
 
 [history]
-save_last = true             # keep the last report for `wtf explain --last`
+save_last = true             # keep the last report and the last failed command
 
 [llm]
 enabled = false              # ask a local model when no rule matches
@@ -33,5 +33,6 @@ setting.
 
 After a diagnosis, WTF saves the redacted report (never the raw output) to
 `$XDG_STATE_HOME/wtf/last_report.json`, or `~/.local/state/wtf/`. Only the
-latest one is kept, readable by its owner only. Set `save_last = false` to
-store nothing.
+latest one is kept, readable by its owner only. The optional
+[bash hook](shell-integration.md) saves the last failed command line the same
+way. Set `save_last = false` to store nothing.

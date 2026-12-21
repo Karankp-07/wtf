@@ -36,7 +36,7 @@ recognises. Terminal codes are removed before both. See [privacy.md](privacy.md)
 | `wtf.safety` | Classifying commands and deciding what may run | `wtf.core` |
 | `wtf.remediation` | Running an approved fix and verifying it | `wtf.core`, `wtf.capture`, `wtf.privacy`, `wtf.safety` |
 | `wtf.config`, `wtf.paths` | Settings and file locations | `wtf.core`, `wtf.capture`, `wtf.llm` |
-| `wtf.report`, `wtf.history` | The result of an analysis: rendering, JSON, saving the last one | `wtf.core`, `wtf.privacy`, `wtf.remediation` |
+| `wtf.report`, `wtf.history` | The result of an analysis: rendering, JSON; saving the last report and command | `wtf.core`, `wtf.privacy`, `wtf.remediation` |
 | `wtf.pipeline` | Running the steps in order: redact, reduce, diagnose | the packages above |
 | `wtf.cli`, `wtf.commands` | Parsing arguments; connecting the packages and printing results | all of the above |
 

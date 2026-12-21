@@ -36,7 +36,7 @@ class Config:
     redact_entropy: bool = True
     # Mask home and project folders and the username.
     mask_paths: bool = False
-    # Keep the last redacted report for `wtf explain --last`.
+    # Keep the last redacted report, and the last failed command from the shell hook.
     save_last: bool = True
     # Ask a local model when no rule matches.
     llm_enabled: bool = False

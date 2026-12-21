@@ -77,6 +77,7 @@ Other subcommands:
 wtf diagnose --input build.log   # diagnose a saved log
 wtf explain --last               # show the last diagnosis in full
 wtf rules list                   # list the built-in rules
+wtf hook last                    # the last failed command (needs the bash hook)
 wtf config show                  # show the settings in effect
 wtf doctor                       # check the setup
 ```
@@ -95,6 +96,7 @@ Add `--json` to `run`, `diagnose` or `explain` for machine-readable output.
 | [privacy.md](docs/privacy.md) | What redaction catches and what it can miss |
 | [rules.md](docs/rules.md) | Diagnostic rules: catalogue, matching, format |
 | [remediation.md](docs/remediation.md) | Fixes: risk levels, approval, verification |
+| [shell-integration.md](docs/shell-integration.md) | The bash hook that remembers failed commands |
 | [local-model.md](docs/local-model.md) | The optional Ollama model: setup, what it receives, how answers are checked |
 | [roadmap.md](docs/roadmap.md) | Milestones and their acceptance criteria |
 

@@ -102,27 +102,27 @@ def test_render_says_when_output_was_truncated() -> None:
 class TestHistory:
     def test_saves_and_replaces_the_last_report(self, tmp_path: Path) -> None:
         directory = tmp_path / "new" / "state"
-        history.save_last(NO_MATCH, directory)
-        history.save_last(REPORT, directory)
-        assert history.load_last(directory) == REPORT
+        history.save_report(NO_MATCH, directory)
+        history.save_report(REPORT, directory)
+        assert history.load_report(directory) == REPORT
         assert [p.name for p in directory.iterdir()] == ["last_report.json"]
 
     @pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
     def test_only_the_owner_can_read_it(self, tmp_path: Path) -> None:
-        history.save_last(REPORT, tmp_path)
+        history.save_report(REPORT, tmp_path)
         mode = stat.S_IMODE((tmp_path / "last_report.json").stat().st_mode)
         assert mode == 0o600
 
     def test_nothing_saved_yet(self, tmp_path: Path) -> None:
         with pytest.raises(MissingInputError):
-            history.load_last(tmp_path)
+            history.load_report(tmp_path)
 
     def test_unreadable_file_is_reported(self, tmp_path: Path) -> None:
         (tmp_path / "last_report.json").write_bytes(b"\xff")
         with pytest.raises(SchemaError, match="cannot be read"):
-            history.load_last(tmp_path)
+            history.load_report(tmp_path)
 
     def test_damaged_file_is_reported(self, tmp_path: Path) -> None:
         (tmp_path / "last_report.json").write_text(json.dumps({"report_version": 1}))
         with pytest.raises(SchemaError, match=r"last_report\.json\.source"):
-            history.load_last(tmp_path)
+            history.load_report(tmp_path)

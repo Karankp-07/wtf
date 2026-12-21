@@ -143,6 +143,14 @@ def build_parser() -> argparse.ArgumentParser:
     config_sub = config.add_subparsers(dest="config_command", metavar="ACTION", required=True)
     config_sub.add_parser("show", help="show the effective configuration")
 
+    hook = sub.add_parser("hook", help="shell integration: remember the last failed command")
+    hook_sub = hook.add_subparsers(dest="hook_command", metavar="ACTION", required=True)
+    hook_sub.add_parser("bash", help='print the bash hook; use it with eval "$(wtf hook bash)"')
+    hook_sub.add_parser("last", help="show the last failed command the hook recorded")
+    record = hook_sub.add_parser("record", help="used by the hook itself")
+    record.add_argument("--status", type=int, required=True)
+    record.add_argument("--started", type=int, required=True)
+
     sub.add_parser("doctor", help="check the environment WTF depends on")
     return parser
 
@@ -177,6 +185,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return commands.list_rules()
     if args.command == "config":
         return commands.show_config()
+    if args.command == "hook":
+        if args.hook_command == "bash":
+            return commands.print_bash_hook()
+        if args.hook_command == "last":
+            return commands.show_last_command()
+        return commands.record_command(status=args.status, started=args.started)
     if args.command == "doctor":
         return commands.doctor()
 

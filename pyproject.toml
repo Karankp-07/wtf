@@ -45,6 +45,7 @@ version = { attr = "wtf.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
+"wtf" = ["hook.bash"]
 "wtf.diagnosis" = ["builtin_rules.json"]
 
 [tool.pytest.ini_options]

@@ -30,7 +30,7 @@ def test_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
 def test_help_lists_all_initial_subcommands(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--help"]) == ExitCode.SUCCESS
     out = capsys.readouterr().out
-    for sub in ("run", "diagnose", "explain", "rules", "config", "doctor"):
+    for sub in ("run", "diagnose", "explain", "rules", "config", "hook", "doctor"):
         assert sub in out, sub
 
 
