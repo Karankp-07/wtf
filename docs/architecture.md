@@ -13,8 +13,8 @@ safety     classify the risk of a proposed fix
 remediate  run an approved fix, then verify the original check
 ```
 
-`wtf run` performs the first four steps, using rules only. The local model,
-safety and remediation are not built yet; see [roadmap.md](roadmap.md).
+`wtf run` performs the first four steps. Safety and remediation are not built
+yet; see [roadmap.md](roadmap.md).
 
 stdout is analysed first and stderr after it. The two are captured separately,
 so the order in which their lines were interleaved is not known.
@@ -32,7 +32,8 @@ recognises. See [privacy.md](privacy.md).
 | `wtf.parsing` | Turning output into a `DiagnosticContext` | `wtf.core` |
 | `wtf.privacy` | Redacting likely secrets | `wtf.core` |
 | `wtf.diagnosis` | Loading rules and matching them against a `DiagnosticContext` | `wtf.core` |
-| `wtf.config`, `wtf.paths` | Settings and file locations | `wtf.core`, `wtf.capture` |
+| `wtf.llm` | Asking a local model and validating its answer | `wtf.core`, `wtf.parsing` |
+| `wtf.config`, `wtf.paths` | Settings and file locations | `wtf.core`, `wtf.capture`, `wtf.llm` |
 | `wtf.report`, `wtf.history` | The result of an analysis: rendering, JSON, saving the last one | `wtf.core`, `wtf.privacy` |
 | `wtf.pipeline` | Running the steps in order: redact, reduce, diagnose | the packages above |
 | `wtf.cli`, `wtf.commands` | Parsing arguments; connecting the packages and printing results | all of the above |
@@ -46,6 +47,7 @@ WTF uses exceptions, defined in `src/wtf/core/errors.py`.
 | `WtfError` | Base class for every expected failure | its `exit_code` |
 | `ValidationError` | A core object is built with values that break its rules | 70 |
 | `MissingInputError` | Something the user asked for does not exist | 66 |
+| `ModelError` | The local model is unavailable or gave no usable answer; reported, never fatal | not used |
 | `SchemaError` | Serialized data (JSON, rules, model output) is malformed | 65 |
 
 * Expected failures raise a `WtfError` subclass. The CLI prints its message and

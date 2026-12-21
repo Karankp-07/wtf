@@ -51,8 +51,8 @@ diagnosis is the exact lines its patterns matched (at most 5, strongest first).
 2. Then the rule with more patterns matched.
 3. Then file order.
 
-When nothing matches, the result is empty, and the caller decides what to do
-next (a local model, from milestone M7).
+When nothing matches, WTF can ask a local model; see
+[local-model.md](local-model.md).
 
 **Extraction.** A rule can pull values such as a port or module name into its
 messages. Each value has patterns with a named group and a default used when

@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from wtf.core.errors import SchemaError
-from wtf.core.models import Diagnosis, DiagnosticContext
+from wtf.core.models import Diagnosis, DiagnosisSource, DiagnosticContext
 from wtf.core.schema import ObjectReader
 from wtf.core.serialization import (
     JsonDict,
@@ -33,6 +33,8 @@ class Report:
     # Best first. Empty when nothing explains the failure.
     diagnoses: tuple[Diagnosis, ...]
     redactions: tuple[RedactionFinding, ...]
+    # What was sent to a local model, or why it gave no answer. Empty when none was asked.
+    model_note: str = ""
 
 
 def report_to_dict(report: Report) -> JsonDict:
@@ -52,6 +54,7 @@ def report_to_dict(report: Report) -> JsonDict:
             }
             for f in report.redactions
         ],
+        "model_note": report.model_note,
     }
 
 
@@ -79,24 +82,33 @@ def report_from_dict(data: object, path: str = "report") -> Report:
         context=diagnostic_context_from_dict(*reader.required("context")),
         diagnoses=tuple(diagnosis_from_dict(d, sub) for d, sub in reader.items("diagnoses")),
         redactions=tuple(_redaction_from_dict(f, sub) for f, sub in reader.items("redactions")),
+        model_note=reader.text("model_note"),
     )
     reader.finish()
     return report
 
 
+def _origin(diagnosis: Diagnosis) -> str:
+    if diagnosis.source is DiagnosisSource.RULE:
+        return f"rule: {diagnosis.rule_id}"
+    origin = "local model (unverified"
+    if diagnosis.confidence_estimate is not None:
+        origin += f"; its own confidence estimate: {diagnosis.confidence_estimate:.0%}"
+    return origin + ")"
+
+
 def _diagnosis_lines(diagnosis: Diagnosis) -> list[str]:
     lines = [
-        f"[diagnosis] rule: {diagnosis.rule_id}",
+        f"[diagnosis] {_origin(diagnosis)}",
         f"Cause: {diagnosis.root_cause}",
         "Evidence:",
         *(f"  - {line.strip()}" for line in diagnosis.evidence),
     ]
-    if diagnosis.remediation is not None:
-        lines += [
-            "Suggested next step:",
-            f"  {diagnosis.remediation.explanation}",
-            f"Verification: {diagnosis.remediation.verification_description}",
-        ]
+    if (remediation := diagnosis.remediation) is not None:
+        lines += ["Suggested next step:", f"  {remediation.explanation}"]
+        if remediation.display_command:
+            lines.append(f"Suggested command (not run): {remediation.display_command}")
+        lines.append(f"Verification: {remediation.verification_description}")
     lines += [f"Limitation: {limitation}" for limitation in diagnosis.limitations]
     return lines
 
@@ -110,6 +122,8 @@ def render(report: Report, *, verbose: bool = False) -> str:
         f"[privacy] {summarize(report.redactions)}",
         f"[parser] {context.parser_name}: {size}{truncated}",
     ]
+    if report.model_note:
+        lines.append(f"[llm] {report.model_note}")
     if report.diagnoses:
         best, *others = report.diagnoses
         lines += _diagnosis_lines(best)

@@ -8,8 +8,8 @@ Proposed fixes are risk-classified, run only with approval, and verified
 against the original failure.
 
 > **Status:** early development. `wtf run` captures, redacts, reduces and
-> diagnoses failures with built-in rules. The local model and remediation are
-> next. See the [roadmap](docs/roadmap.md).
+> diagnoses failures with built-in rules, and can ask a local model about
+> unfamiliar ones. Remediation is next. See the [roadmap](docs/roadmap.md).
 
 ## Requirements
 
@@ -58,6 +58,7 @@ wtf diagnose --input build.log   # diagnose a saved log
 wtf explain --last               # show the last diagnosis in full
 wtf rules list                   # list the built-in rules
 wtf config show                  # show the settings in effect
+wtf doctor                       # check the setup
 ```
 
 Add `--json` to `run`, `diagnose` or `explain` for machine-readable output.
@@ -73,6 +74,7 @@ Add `--json` to `run`, `diagnose` or `explain` for machine-readable output.
 | [parsing.md](docs/parsing.md) | How output is reduced to evidence |
 | [privacy.md](docs/privacy.md) | What redaction catches and what it can miss |
 | [rules.md](docs/rules.md) | Diagnostic rules: catalogue, matching, format |
+| [local-model.md](docs/local-model.md) | The optional Ollama model: setup, what it receives, how answers are checked |
 | [roadmap.md](docs/roadmap.md) | Milestones and their acceptance criteria |
 
 ## Development
