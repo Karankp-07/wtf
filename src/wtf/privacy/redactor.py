@@ -1,4 +1,4 @@
-"""Redact likely secrets from text and execution records.
+"""Redact likely secrets from text and argument lists.
 
 WTF redacts likely secrets before inference and before anything is stored.
 Detection is pattern-based: it reduces exposure but cannot guarantee that
@@ -20,7 +20,6 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from wtf.core.models import ExecutionRecord
 from wtf.privacy import detectors
 from wtf.privacy.detectors import Span
 
@@ -36,19 +35,18 @@ class RedactionConfig:
     project_dir: str | None = None
 
     @classmethod
-    def for_current_user(
-        cls, *, mask_paths: bool = False, project_dir: str | None = None
-    ) -> RedactionConfig:
-        """Fill in this machine's home folder and username for path masking."""
+    def for_current_user(cls, *, entropy: bool = True) -> RedactionConfig:
+        """Path masking for this machine: home folder, username and current folder."""
         try:
             username: str | None = getpass.getuser()
         except (OSError, KeyError):  # no username available, for example in some containers
             username = None
         return cls(
-            mask_paths=mask_paths,
+            entropy=entropy,
+            mask_paths=True,
             home_dir=str(Path.home()),
             username=username,
-            project_dir=project_dir if project_dir is not None else str(Path.cwd()),
+            project_dir=str(Path.cwd()),
         )
 
 
@@ -60,7 +58,7 @@ class RedactionFinding:
     detector: str
     line: int
     length: int
-    # For records: which field the finding is in, for example "stderr_text".
+    # Where it was found: "command", or empty for the output.
     field: str = ""
 
 
@@ -150,46 +148,27 @@ class Redactor:
         pieces.append(text[position:])
         return RedactionResult("".join(pieces), tuple(findings))
 
-    def redact_record(
-        self, record: ExecutionRecord
-    ) -> tuple[ExecutionRecord, tuple[RedactionFinding, ...]]:
-        """Redact every text field of a record.
+    def redact_argv(
+        self, argv: Sequence[str]
+    ) -> tuple[tuple[str, ...], tuple[RedactionFinding, ...]]:
+        """Redact an argument list, including a secret in the item after its flag.
 
-        The result is for display, inference and storage only. Its argv may no
-        longer run; rerunning a command must use the original record.
+        The result is for display, inference and storage only. It may no longer
+        run; rerunning a command must use the original arguments.
         """
+        redacted: list[str] = []
         findings: list[RedactionFinding] = []
-
-        def redact_field(name: str, value: str) -> str:
-            result = self.redact(value)
-            findings.extend(replace(f, field=name) for f in result.findings)
-            return result.text
-
-        argv = list(record.argv)
-        for i, arg in enumerate(argv):
-            argv[i] = redact_field(f"argv[{i}]", arg)
-            # "--password", "value" as two arguments: the second is the secret.
-            if (
-                i + 1 < len(argv)
-                and detectors.is_secret_flag(arg)
-                and not argv[i + 1].startswith("-")
-            ):
+        previous = ""
+        for arg in argv:
+            if detectors.is_secret_flag(previous) and not arg.startswith("-"):
+                label = detectors.label_for_name(previous)
                 findings.append(
-                    RedactionFinding(
-                        label=detectors.label_for_name(arg),
-                        detector=detectors.CONTEXT,
-                        line=1,
-                        length=len(argv[i + 1]),
-                        field=f"argv[{i + 1}]",
-                    )
+                    RedactionFinding(label, detectors.CONTEXT, 1, len(arg), field="command")
                 )
-                argv[i + 1] = f"[REDACTED_{detectors.label_for_name(arg)}]"
-        redacted = replace(
-            record,
-            command_display=redact_field("command_display", record.command_display),
-            argv=tuple(argv),
-            working_directory=redact_field("working_directory", record.working_directory),
-            stdout_text=redact_field("stdout_text", record.stdout_text),
-            stderr_text=redact_field("stderr_text", record.stderr_text),
-        )
-        return redacted, tuple(findings)
+                redacted.append(f"[REDACTED_{label}]")
+            else:
+                result = self.redact(arg)
+                findings.extend(replace(f, field="command") for f in result.findings)
+                redacted.append(result.text)
+            previous = arg
+        return tuple(redacted), tuple(findings)

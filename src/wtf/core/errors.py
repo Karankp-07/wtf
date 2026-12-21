@@ -25,6 +25,12 @@ class ValidationError(WtfError, ValueError):
     """A value broke an invariant of a core type (for example a negative duration)."""
 
 
+class MissingInputError(WtfError):
+    """Something the user asked for does not exist."""
+
+    exit_code = ExitCode.NO_INPUT
+
+
 class SchemaError(WtfError, ValueError):
     """Serialized data (JSON, rules, model output) does not match the expected schema.
 

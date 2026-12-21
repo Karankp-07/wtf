@@ -1,10 +1,8 @@
 import time
-from datetime import datetime, timezone
 
 import pytest
 
 from tests.privacy.synthetic import fake_secret
-from wtf.core.models import ExecutionRecord
 from wtf.privacy import RedactionConfig, Redactor, summarize
 from wtf.privacy.detectors import looks_random, shannon_entropy
 
@@ -177,38 +175,22 @@ class TestPaths:
         )
 
 
-class TestRecords:
-    def test_record_fields_and_split_flag_arguments(self) -> None:
-        secret = fake_secret("argv", length=16)
-        token = github_token("rec")
-        record = ExecutionRecord(
-            command_display=f"mysql --password {secret} -h db",
-            argv=("mysql", "--password", secret, "-h", "db"),
-            working_directory="/srv/app",
-            started_at=datetime(2026, 12, 19, tzinfo=timezone.utc),
-            exit_code=1,
-            stdout_text="connecting\n",
-            stderr_text=f"auth failed for token {token}\n",
-            stdout_bytes=11,
-            stderr_bytes=70,
-        )
-        redacted, findings = redactor.redact_record(record)
-        assert redacted.argv == ("mysql", "--password", "[REDACTED_PASSWORD]", "-h", "db")
-        assert secret not in redacted.command_display
-        assert token not in redacted.stderr_text
-        assert redacted.stdout_text == "connecting\n"
-        # Metadata is unchanged; byte counts still describe the original output.
-        assert (redacted.exit_code, redacted.stderr_bytes) == (1, 70)
-        assert {f.field for f in findings} == {"argv[2]", "command_display", "stderr_text"}
-        assert secret not in repr(findings) and token not in repr(findings)
+class TestArgv:
+    def test_secret_in_the_argument_after_its_flag(self) -> None:
+        secret = "correct horse battery"  # spaces: a text pattern would stop at the first
+        argv, findings = redactor.redact_argv(["mysql", "--password", secret, "-h", "db"])
+        assert argv == ("mysql", "--password", "[REDACTED_PASSWORD]", "-h", "db")
+        assert [(f.label, f.field, f.length) for f in findings] == [
+            ("PASSWORD", "command", len(secret))
+        ]
+
+    def test_secret_inside_one_argument(self) -> None:
+        token = github_token("argv")
+        argv, findings = redactor.redact_argv(["curl", "-H", f"Authorization: token {token}"])
+        assert argv[2] == "Authorization: token [REDACTED_GITHUB_TOKEN]"
+        assert findings[0].field == "command"
+        assert token not in repr(findings)
 
     def test_flag_value_starting_with_dash_is_not_taken(self) -> None:
-        record = ExecutionRecord(
-            command_display="tool --token --verbose",
-            argv=("tool", "--token", "--verbose"),
-            working_directory="/",
-            started_at=datetime(2026, 12, 19, tzinfo=timezone.utc),
-        )
-        redacted, findings = redactor.redact_record(record)
-        assert redacted.argv == record.argv
-        assert findings == ()
+        argv = ("tool", "--token", "--verbose")
+        assert redactor.redact_argv(argv) == (argv, ())

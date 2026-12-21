@@ -141,7 +141,16 @@ class ObjectReader:
 
     def child(self, key: str) -> ObjectReader:
         """A reader for a required nested object."""
-        return ObjectReader(self._get(key, required=True), self._sub(key))
+        return ObjectReader(*self.required(key))
+
+    def required(self, key: str) -> tuple[object, str]:
+        """A required raw value and its path, for the caller to read."""
+        return self._get(key, required=True), self._sub(key)
+
+    def section(self, key: str) -> ObjectReader:
+        """A reader for an optional nested object; a missing one reads as empty."""
+        value = self._get(key, required=False)
+        return ObjectReader({} if value is _MISSING else value, self._sub(key))
 
     def items(self, key: str) -> list[tuple[object, str]]:
         """A required list, as (raw item, path) pairs for the caller to read."""

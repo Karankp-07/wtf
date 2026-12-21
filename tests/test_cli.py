@@ -1,3 +1,5 @@
+import json
+import os
 import re
 import subprocess
 import sys
@@ -5,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from wtf import __version__, cli
+from tests.privacy.synthetic import fake_secret
+from wtf import __version__, cli, paths
 from wtf.cli import main
 from wtf.core.errors import SchemaError
 from wtf.core.exit_codes import ExitCode
@@ -51,12 +54,14 @@ def test_run_returns_child_exit_code(capsys: pytest.CaptureFixture[str]) -> None
     captured = capsys.readouterr()
     assert "hello" in captured.out  # echoed live
     assert "[runner] command exited with status 3" in captured.err
-    assert "M6" in captured.err  # diagnosis honestly reported as not available yet
+    assert "[diagnosis] no rule matched" in captured.err
 
 
 def test_run_success_is_zero(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["run", "--", *_py("pass")]) == ExitCode.SUCCESS
-    assert "status 0" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "status 0" in err
+    assert "[diagnosis]" not in err
 
 
 def test_run_passes_option_like_args_to_the_child(capsys: pytest.CaptureFixture[str]) -> None:
@@ -85,7 +90,9 @@ def test_run_reports_truncation(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_run_command_not_found(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["run", "--", "wtf-no-such-command-xyz"]) == ExitCode.COMMAND_NOT_FOUND
-    assert "command not found" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "could not start command" in err
+    assert "rule: shell.command_not_found" in err
 
 
 @pytest.mark.parametrize(
@@ -102,9 +109,6 @@ def test_run_rejects_bad_options(argv: list[str]) -> None:
 
 def test_diagnose_requires_existing_file(tmp_path: Path) -> None:
     assert main(["diagnose", "--input", str(tmp_path / "missing.log")]) == ExitCode.USAGE
-    log = tmp_path / "build.log"
-    log.write_text("error: something\n")
-    assert main(["diagnose", "--input", str(log)]) == ExitCode.NOT_IMPLEMENTED
 
 
 def test_nested_subcommands_are_required() -> None:
@@ -112,9 +116,8 @@ def test_nested_subcommands_are_required() -> None:
     assert main(["config"]) == ExitCode.USAGE
 
 
-@pytest.mark.parametrize("argv", [["config", "show"], ["doctor"], ["explain", "--last"]])
-def test_stub_subcommands_report_not_implemented(argv: list[str]) -> None:
-    assert main(argv) == ExitCode.NOT_IMPLEMENTED
+def test_doctor_is_reported_as_not_implemented() -> None:
+    assert main(["doctor"]) == ExitCode.NOT_IMPLEMENTED
 
 
 def test_module_entrypoint_returns_exit_code() -> None:
@@ -160,3 +163,138 @@ def test_rules_list(capsys: pytest.CaptureFixture[str]) -> None:
     assert out.splitlines()[0].split() == ["ID", "CATEGORY", "TITLE"]
     assert "compiler.missing_header" in out
     assert "11 built-in rules (rule format version 1)" in out
+
+
+MISSING_MODULE = _py("import wtf_no_such_module")
+
+
+def test_run_diagnoses_a_failure(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["run", "--", *MISSING_MODULE]) == 1
+    err = capsys.readouterr().err
+    assert "rule: python.module_missing" in err
+    assert "Python could not import wtf_no_such_module" in err
+
+
+def test_run_json_keeps_stdout_machine_readable(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["run", "--json", "--", *_py("print('build log'); import wtf_no_such_module")])
+    assert code == 1
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+    assert report["exit_status"] == 1
+    assert report["diagnoses"][0]["rule_id"] == "python.module_missing"
+    assert "build log" in captured.err
+
+
+def test_run_json_on_success_has_no_diagnosis(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["run", "--json", "--", *_py("print('KeyError: 1')")]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert (report["exit_status"], report["diagnoses"]) == (0, [])
+
+
+def test_secrets_reach_neither_the_report_nor_the_saved_file(
+    capsys: pytest.CaptureFixture[str], isolated_home: Path
+) -> None:
+    secret = fake_secret("cli", length=20)
+    script = "import sys; sys.exit('Error: login failed, password=' + sys.argv[2])"
+    assert main(["run", "--no-echo", "--", *_py(script), "--password", secret]) == 1
+    assert main(["explain", "--last"]) == 0
+    captured = capsys.readouterr()
+    assert secret not in captured.out + captured.err
+    assert "password=[REDACTED_PASSWORD]" in captured.out
+    (saved,) = (isolated_home / "state").rglob("*.json")
+    assert secret not in saved.read_text()
+
+
+def test_diagnose_a_saved_log(capsys: pytest.CaptureFixture[str]) -> None:
+    log = Path(__file__).parent / "fixtures" / "logs" / "gcc_missing_header.log"
+    assert main(["diagnose", "--input", str(log)]) == ExitCode.SUCCESS
+    out = capsys.readouterr().out
+    assert "rule: compiler.missing_header" in out
+    assert main(["diagnose", "--input", str(log), "--json"]) == ExitCode.SUCCESS
+    assert json.loads(capsys.readouterr().out)["source"] == log.name
+
+
+def test_diagnose_bounds_large_files(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    configure("[capture]\nmax_output_bytes = 1024")
+    log = tmp_path / "big.log"
+    log.write_text("x\n" * 100_000 + "ModuleNotFoundError: No module named 'yaml'\n")
+    assert main(["diagnose", "--input", str(log)]) == ExitCode.SUCCESS
+    out = capsys.readouterr().out
+    assert "output was truncated" in out
+    assert "rule: python.module_missing" in out
+
+
+def test_explain_last_shows_the_saved_report(capsys: pytest.CaptureFixture[str]) -> None:
+    main(["run", "--no-echo", "--", *MISSING_MODULE])
+    capsys.readouterr()
+    assert main(["explain", "--last"]) == ExitCode.SUCCESS
+    out = capsys.readouterr().out
+    assert out.startswith("Last failure: ")
+    assert "Reduced output:" in out
+    assert main(["explain", "--last", "--json"]) == ExitCode.SUCCESS
+    assert json.loads(capsys.readouterr().out)["report_version"] == 1
+
+
+def configure(text: str) -> None:
+    path = paths.config_file()
+    path.parent.mkdir(parents=True)
+    path.write_text(text)
+
+
+def test_saving_can_be_turned_off(capsys: pytest.CaptureFixture[str]) -> None:
+    configure("[history]\nsave_last = false")
+    main(["run", "--", *MISSING_MODULE])
+    assert cli.run_guarded(["explain", "--last"]) == ExitCode.NO_INPUT
+    assert "no diagnosis has been saved" in capsys.readouterr().err
+
+
+def test_failing_to_save_does_not_change_the_exit_status(
+    capsys: pytest.CaptureFixture[str], isolated_home: Path
+) -> None:
+    (isolated_home / "state").write_text("a file where the folder should be")
+    assert main(["run", "--", *MISSING_MODULE]) == 1
+    assert "[history] could not save" in capsys.readouterr().err
+
+
+def test_bad_config_stops_before_the_command_runs(tmp_path: Path) -> None:
+    configure("[capture]\ntimeout = -1")
+    marker = tmp_path / "ran"
+    script = f"open({str(marker)!r}, 'w').close()"
+    assert cli.run_guarded(["run", "--", *_py(script)]) == ExitCode.DATA_ERROR
+    assert not marker.exists()
+
+
+def test_config_supplies_the_timeout() -> None:
+    configure("[capture]\ntimeout = 0.5")
+    assert main(["run", "--", *_py("import time; time.sleep(30)")]) == ExitCode.TIMEOUT
+
+
+def test_mask_paths_applies_to_reports(capsys: pytest.CaptureFixture[str]) -> None:
+    configure("[privacy]\nmask_paths = true")
+    script = "import os, sys; sys.exit('Error: failed in ' + os.getcwd())"
+    assert main(["run", "--no-echo", "--", *_py(script)]) == 1
+    err = capsys.readouterr().err
+    assert "[PROJECT]" in err
+    assert str(Path.cwd()) not in err
+
+
+def test_config_show(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["config", "show"]) == ExitCode.SUCCESS
+    assert "using defaults" in capsys.readouterr().out
+    configure("[capture]\ntimeout = 5")
+    assert main(["config", "show"]) == ExitCode.SUCCESS
+    out = capsys.readouterr().out
+    assert "using defaults" not in out
+    assert "timeout = 5.0" in out
+
+
+def test_unprintable_characters_do_not_break_the_exit_status() -> None:
+    script = "import sys; sys.stdout.buffer.write('Error: \\u2603'.encode()); sys.exit(3)"
+    result = subprocess.run(
+        [sys.executable, "-m", "wtf", "run", "--no-echo", "--", *_py(script)],
+        capture_output=True,
+        env={**os.environ, "PYTHONIOENCODING": "ascii"},
+        check=False,
+    )
+    assert result.returncode == 3
+    assert b"Error: \\u2603" in result.stderr
