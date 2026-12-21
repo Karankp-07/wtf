@@ -141,7 +141,7 @@ _URL_CREDENTIALS = re.compile(
 )
 # A command line flag that takes a secret, such as --password or --api-key.
 _SECRET_FLAG = (
-    r"--?(?:password|passwd|token|secret|api-key|apikey|access-key|auth-token|client-secret)"
+    r"--?(?:[\w-]{1,30}-)?(?:pass(?![\w-])|password|passwd|token|secret|api-key|apikey|access-key|auth-token|client-secret)"
     r"[\w-]{0,30}"
 )
 _FLAG = re.compile(rf"(?i)(?<![\w-])(?P<name>{_SECRET_FLAG})\s+(?P<value>(?!-)[^\s'\"\])]+)")
@@ -248,7 +248,7 @@ def context(text: str) -> Iterator[Span]:
             yield span
     for match in _FLAG.finditer(text):
         name = match.group("name")
-        if _FLAG_NOT_A_VALUE.search(name) or _METAVAR.match(match.group("value")):
+        if not is_secret_flag(name) or _METAVAR.match(match.group("value")):
             continue
         if span := _value_span(match, label_for_name(name)):
             yield span
@@ -364,4 +364,8 @@ _FLAG_ALONE = re.compile(rf"(?i){_SECRET_FLAG}")
 
 def is_secret_flag(arg: str) -> bool:
     """True for an argument such as `--password` whose next argument is a secret."""
-    return bool(_FLAG_ALONE.fullmatch(arg)) and not _FLAG_NOT_A_VALUE.search(arg)
+    return (
+        bool(_FLAG_ALONE.fullmatch(arg))
+        and not _FLAG_NOT_A_VALUE.search(arg)
+        and not _NOT_SECRET_NAME.search(arg)
+    )

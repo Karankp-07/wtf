@@ -13,10 +13,11 @@ from wtf.core.errors import ModelError, SchemaError, ValidationError
 from wtf.core.models import Diagnosis, DiagnosisSource, DiagnosticContext, Remediation
 from wtf.core.schema import ObjectReader, parse_json
 from wtf.core.serialization import JsonDict
-from wtf.parsing.text import clean_line
+from wtf.core.text import clean_line
 
 MAX_TEXT_CHARS = 600
 MAX_ITEMS = 5
+MIN_QUOTE_CHARS = 10
 
 _TEXT = {"type": "string"}
 _TEXT_LIST = {"type": "array", "items": _TEXT}
@@ -68,13 +69,16 @@ def _clean(text: str) -> str:
     return clean_line(" ".join(text.split()))[:MAX_TEXT_CHARS]
 
 
+def _supports(quote: str, line: str) -> bool:
+    """A quote is a whole line, or a part long enough not to match by accident."""
+    return quote == line.strip() != "" or (len(quote) >= MIN_QUOTE_CHARS and quote in line)
+
+
 def _grounded(quotes: tuple[str, ...], context: DiagnosticContext) -> tuple[str, ...]:
     """The output lines that the model quoted, without those it made up."""
     lines = context.reduced_text.splitlines()
     found = (
-        next((line for line in lines if quote.strip() in line), None)
-        for quote in quotes
-        if quote.strip()
+        next((line for line in lines if _supports(quote.strip(), line)), None) for quote in quotes
     )
     return tuple(dict.fromkeys(line for line in found if line is not None))[:MAX_ITEMS]
 
@@ -112,4 +116,4 @@ def diagnose_with_model(client: ModelClient, context: DiagnosticContext) -> Diag
             limitations=limitations[:MAX_ITEMS],
         )
     except (SchemaError, ValidationError) as exc:
-        raise ModelError(f"the model's answer was not usable ({exc})") from None
+        raise ModelError(_clean(f"the model's answer was not usable ({exc})")) from None

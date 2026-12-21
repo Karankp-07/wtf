@@ -20,6 +20,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from wtf.core.text import split_lines
 from wtf.privacy import detectors
 from wtf.privacy.detectors import Span
 
@@ -158,17 +159,25 @@ class Redactor:
         """
         redacted: list[str] = []
         findings: list[RedactionFinding] = []
+
+        def replace_secret(label: str, secret: str) -> str:
+            findings.append(
+                RedactionFinding(label, detectors.CONTEXT, 1, len(secret), field="command")
+            )
+            return f"[REDACTED_{label}]"
+
         previous = ""
-        for arg in argv:
-            if detectors.is_secret_flag(previous) and not arg.startswith("-"):
-                label = detectors.label_for_name(previous)
-                findings.append(
-                    RedactionFinding(label, detectors.CONTEXT, 1, len(arg), field="command")
-                )
-                redacted.append(f"[REDACTED_{label}]")
+        for raw in argv:
+            arg = " ".join(split_lines(raw))
+            user, colon, password = arg.partition(":")
+            # A value may itself start with a dash; only another long option may not.
+            if detectors.is_secret_flag(previous) and not arg.startswith("--"):
+                redacted.append(replace_secret(detectors.label_for_name(previous), arg))
+            elif previous in ("-u", "--user") and password:
+                redacted.append(user + colon + replace_secret("PASSWORD", password))
             else:
                 result = self.redact(arg)
                 findings.extend(replace(f, field="command") for f in result.findings)
                 redacted.append(result.text)
-            previous = arg
+            previous = raw
         return tuple(redacted), tuple(findings)

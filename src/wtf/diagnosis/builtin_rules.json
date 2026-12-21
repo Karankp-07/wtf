@@ -23,7 +23,11 @@
       },
       "root_cause": "Another process is already listening on the port this program needs: {port}.",
       "next_step": "Find the process listening on that port with a tool such as `ss -ltnp` or `lsof -i`, then stop it or configure this program to use a different port. WTF never stops processes automatically.",
-      "verification": "Check that the port is free, then rerun the original command."
+      "verification": "Check that the port is free, then rerun the original command.",
+      "command": [
+        "ss",
+        "-ltnp"
+      ]
     },
     {
       "id": "shell.command_not_found",

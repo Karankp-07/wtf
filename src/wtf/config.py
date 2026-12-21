@@ -23,6 +23,7 @@ else:
 
 DEFAULT_LLM_URL = "http://127.0.0.1:11434"
 DEFAULT_LLM_TIMEOUT = 60.0
+MAX_LLM_TIMEOUT = 3600.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +86,8 @@ def load_config(path: Path) -> Config:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as exc:
         raise SchemaError(str(path), f"invalid TOML: {exc}") from None
+    except (ValueError, RecursionError):  # numbers or nesting beyond what Python accepts
+        raise SchemaError(str(path), "TOML is too large or too deeply nested") from None
 
     reader = ObjectReader(data, path.name)
     capture = reader.section("capture")
@@ -116,8 +119,10 @@ def load_config(path: Path) -> Config:
         raise SchemaError(f"{path.name}.llm.url", "must be an http address on this machine")
     if llm_enabled and not llm_model:
         raise SchemaError(f"{path.name}.llm.model", "must be set when the model is enabled")
-    if llm_timeout is not None and not llm_timeout > 0:
-        raise SchemaError(f"{path.name}.llm.timeout", "must be greater than 0")
+    if llm_timeout is not None and not 0 < llm_timeout <= MAX_LLM_TIMEOUT:
+        raise SchemaError(
+            f"{path.name}.llm.timeout", f"must be greater than 0 and at most {MAX_LLM_TIMEOUT:g}"
+        )
     return Config(
         timeout=timeout,
         max_output_bytes=max_output_bytes,

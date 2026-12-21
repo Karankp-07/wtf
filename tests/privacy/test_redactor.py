@@ -191,6 +191,31 @@ class TestArgv:
         assert findings[0].field == "command"
         assert token not in repr(findings)
 
-    def test_flag_value_starting_with_dash_is_not_taken(self) -> None:
-        argv = ("tool", "--token", "--verbose")
+    @pytest.mark.parametrize(
+        ("argv", "shown"),
+        [
+            (["x", "--db-password", "hunter"], "--db-password [REDACTED_PASSWORD]"),
+            (["x", "--github-token", "hunter"], "--github-token [REDACTED_TOKEN]"),
+            (["x", "--pass", "hunter"], "--pass [REDACTED_PASSWORD]"),
+            (["x", "--password", "-hunter"], "--password [REDACTED_PASSWORD]"),
+            (["curl", "-u", "bob:hunter"], "-u bob:[REDACTED_PASSWORD]"),
+            (["x", "\x1b[1mAPI_TOKEN\x1b[0m=hunter\nsecond"], "API_TOKEN=[REDACTED_TOKEN] second"),
+        ],
+    )
+    def test_common_ways_to_pass_a_secret(self, argv: list[str], shown: str) -> None:
+        redacted, findings = redactor.redact_argv(argv)
+        assert " ".join(redacted[1:]) == shown
+        assert len(findings) == 1
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ("tool", "--token", "--verbose"),
+            ("tool", "--max-tokens", "lots"),
+            ("tool", "--token-file", "path"),
+            ("docker", "run", "-u", "root", "image"),
+            ("tool", "--pass-through", "yes"),
+        ],
+    )
+    def test_other_arguments_are_kept(self, argv: tuple[str, ...]) -> None:
         assert redactor.redact_argv(argv) == (argv, ())

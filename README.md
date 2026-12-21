@@ -7,9 +7,9 @@ with deterministic rules, with an optional local model for unfamiliar ones.
 Proposed fixes are risk-classified, run only with approval, and verified
 against the original failure.
 
-> **Status:** early development. `wtf run` captures, redacts, reduces and
-> diagnoses failures with built-in rules, and can ask a local model about
-> unfamiliar ones. Remediation is next. See the [roadmap](docs/roadmap.md).
+> **Status:** early development, but the full loop works: capture, redact,
+> reduce, diagnose, try an approved fix, verify. See the
+> [roadmap](docs/roadmap.md).
 
 ## Requirements
 
@@ -51,7 +51,27 @@ No command was executed automatically.
 ```
 
 The command's output is shown live, and `wtf run` exits with the command's own
-status, so it can replace the command in scripts. Other subcommands:
+status, so it can replace the command in scripts.
+
+With `--fix`, WTF offers to try a fix after a failure. Risky and unfamiliar
+commands are refused, and success is judged by rerunning the original command:
+
+```console
+$ wtf run --fix -- ./report.sh
+...
+[fix] Type a command to try, or Enter to skip: mkdir out
+[fix] command:   mkdir out
+[fix] program:   /usr/bin/mkdir
+[fix] directory: /home/alex/project
+[fix] risk:      modifies_files: it changes files or installs packages
+[fix] then:      rerun ./report.sh
+[fix] Run this? [y/N] y
+...
+[fix] mkdir out: exit status 0
+[verify] passed: the original command now succeeds
+```
+
+Other subcommands:
 
 ```sh
 wtf diagnose --input build.log   # diagnose a saved log
@@ -74,6 +94,7 @@ Add `--json` to `run`, `diagnose` or `explain` for machine-readable output.
 | [parsing.md](docs/parsing.md) | How output is reduced to evidence |
 | [privacy.md](docs/privacy.md) | What redaction catches and what it can miss |
 | [rules.md](docs/rules.md) | Diagnostic rules: catalogue, matching, format |
+| [remediation.md](docs/remediation.md) | Fixes: risk levels, approval, verification |
 | [local-model.md](docs/local-model.md) | The optional Ollama model: setup, what it receives, how answers are checked |
 | [roadmap.md](docs/roadmap.md) | Milestones and their acceptance criteria |
 

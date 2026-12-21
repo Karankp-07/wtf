@@ -19,6 +19,7 @@ from wtf.core.serialization import (
     diagnostic_context_to_dict,
 )
 from wtf.privacy import RedactionFinding, summarize
+from wtf.remediation import FixAttempt, fix_attempt_from_dict, fix_attempt_to_dict
 
 REPORT_VERSION = 1
 
@@ -35,6 +36,8 @@ class Report:
     redactions: tuple[RedactionFinding, ...]
     # What was sent to a local model, or why it gave no answer. Empty when none was asked.
     model_note: str = ""
+    # The fix tried with --fix, if any.
+    fix: FixAttempt | None = None
 
 
 def report_to_dict(report: Report) -> JsonDict:
@@ -55,6 +58,7 @@ def report_to_dict(report: Report) -> JsonDict:
             for f in report.redactions
         ],
         "model_note": report.model_note,
+        "fix": fix_attempt_to_dict(report.fix) if report.fix else None,
     }
 
 
@@ -83,6 +87,7 @@ def report_from_dict(data: object, path: str = "report") -> Report:
         diagnoses=tuple(diagnosis_from_dict(d, sub) for d, sub in reader.items("diagnoses")),
         redactions=tuple(_redaction_from_dict(f, sub) for f, sub in reader.items("redactions")),
         model_note=reader.text("model_note"),
+        fix=reader.optional_object("fix", fix_attempt_from_dict),
     )
     reader.finish()
     return report
@@ -107,10 +112,19 @@ def _diagnosis_lines(diagnosis: Diagnosis) -> list[str]:
     if (remediation := diagnosis.remediation) is not None:
         lines += ["Suggested next step:", f"  {remediation.explanation}"]
         if remediation.display_command:
-            lines.append(f"Suggested command (not run): {remediation.display_command}")
+            risk = remediation.risk.value.replace("_", " ")
+            lines.append(f"Command: {remediation.display_command} (risk: {risk})")
         lines.append(f"Verification: {remediation.verification_description}")
     lines += [f"Limitation: {limitation}" for limitation in diagnosis.limitations]
     return lines
+
+
+def fix_lines(attempt: FixAttempt) -> list[str]:
+    ran = "not run" if attempt.exit_status is None else f"exit status {attempt.exit_status}"
+    return [
+        f"[fix] {attempt.command or 'no command'}: {ran}",
+        f"[verify] {attempt.verification.value.replace('_', ' ')}: {attempt.detail}",
+    ]
 
 
 def render(report: Report, *, verbose: bool = False) -> str:
@@ -139,5 +153,8 @@ def render(report: Report, *, verbose: bool = False) -> str:
             lines += [f"  - {line.strip()}" for line in context.evidence_lines]
     if verbose:
         lines += ["", "Reduced output:", *(f"  {ln}" for ln in context.reduced_text.splitlines())]
-    lines.append("No command was executed automatically.")
+    if report.fix is not None:
+        lines += fix_lines(report.fix)
+    else:
+        lines.append("No command was executed automatically.")
     return "\n".join(lines)

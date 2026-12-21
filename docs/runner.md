@@ -8,6 +8,9 @@ captures it, and returns the command's own exit status. The code lives in
 
 | Option | Default | Meaning |
 |--------|---------|---------|
+| `--fix` | off | After a failure, offer to try a fix; see [remediation.md](remediation.md) |
+| `--yes` | off | With `--fix`, do not ask before read-only commands |
+| `--llm`, `--no-llm` | from settings | Ask the [local model](local-model.md) when no rule matches |
 | `--json` | off | Print the report as JSON; see [cli.md](cli.md) |
 | `--timeout SECONDS` | none | Stop the command after this long (exit 124) |
 | `--max-output-bytes N` | 2097152 (2 MiB) | Bytes kept per stream; minimum 1024 |

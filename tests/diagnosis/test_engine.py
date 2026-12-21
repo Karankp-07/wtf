@@ -108,6 +108,13 @@ def test_no_rule_matches(text: str) -> None:
     assert diagnose(context(text), BUILTIN) == ()
 
 
+def test_rule_command_is_passed_on_without_judging_it() -> None:
+    (diagnosis,) = diagnose(context("OSError: Address already in use"), BUILTIN)
+    assert diagnosis.remediation is not None
+    assert diagnosis.remediation.argv == ("ss", "-ltnp")
+    assert diagnosis.remediation.risk is RiskLevel.UNKNOWN
+
+
 def test_diagnosis_proposes_a_step_but_no_command() -> None:
     (diagnosis,) = diagnose(context("ModuleNotFoundError: No module named 'flask'"), BUILTIN)
     remediation = diagnosis.remediation

@@ -92,6 +92,10 @@ def test_control_characters_and_long_text_are_removed(ollama: FakeOllama) -> Non
         ({k: v for k, v in GOOD_ANSWER.items() if k != "evidence"}, "answer.evidence"),
         ({**GOOD_ANSWER, "evidence": ["all invented"]}, "quoted nothing"),
         ({**GOOD_ANSWER, "evidence": []}, "quoted nothing"),
+        ({**GOOD_ANSWER, "evidence": ["Error"]}, "quoted nothing"),  # too short to mean much
+        ("[" * 50_000, "not usable"),
+        ({**GOOD_ANSWER, "confidence_estimate": 10**400}, "finite"),
+        ({**GOOD_ANSWER, "\x1b]0;title\x07\x1b[2J": 1}, r"unknown field\(s\): \)"),
     ],
 )
 def test_unusable_answers_are_rejected(ollama: FakeOllama, answer: Any, problem: str) -> None:

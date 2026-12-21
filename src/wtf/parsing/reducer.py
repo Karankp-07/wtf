@@ -28,12 +28,12 @@ from dataclasses import dataclass, field
 
 from wtf.core.errors import ValidationError
 from wtf.core.models import DiagnosticContext
+from wtf.core.text import cap_line, split_lines
 from wtf.parsing.base import Finding, LineMatch, Parser, Priority
 from wtf.parsing.fallback import FallbackParser
 from wtf.parsing.gcc_clang import GccClangParser
 from wtf.parsing.git import GitParser
 from wtf.parsing.python_traceback import PythonTracebackParser
-from wtf.parsing.text import cap_line, split_lines
 
 DEFAULT_MAX_BYTES = 12 * 1024
 MIN_MAX_BYTES = 2048
