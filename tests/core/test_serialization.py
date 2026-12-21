@@ -14,6 +14,7 @@ from wtf.core.models import (
     Remediation,
     RiskLevel,
 )
+from wtf.core.schema import parse_json
 from wtf.core.serialization import (
     diagnosis_from_dict,
     diagnosis_to_dict,
@@ -21,7 +22,6 @@ from wtf.core.serialization import (
     diagnostic_context_to_dict,
     execution_record_from_dict,
     execution_record_to_dict,
-    parse_json,
     remediation_from_dict,
     remediation_to_dict,
     to_json,
