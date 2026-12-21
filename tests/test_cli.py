@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.llm.fake_ollama import serve
 from tests.privacy.synthetic import fake_secret
 from wtf import __version__, cli, paths
 from wtf.cli import main
@@ -116,10 +117,6 @@ def test_nested_subcommands_are_required() -> None:
     assert main(["config"]) == ExitCode.USAGE
 
 
-def test_doctor_is_reported_as_not_implemented() -> None:
-    assert main(["doctor"]) == ExitCode.NOT_IMPLEMENTED
-
-
 def test_module_entrypoint_returns_exit_code() -> None:
     result = subprocess.run(
         [sys.executable, "-m", "wtf", "--version"], capture_output=True, text=True, check=False
@@ -128,9 +125,9 @@ def test_module_entrypoint_returns_exit_code() -> None:
     assert result.stdout.strip() == f"wtf {__version__}"
 
     result = subprocess.run(
-        [sys.executable, "-m", "wtf", "doctor"], capture_output=True, text=True, check=False
+        [sys.executable, "-m", "wtf", "--bogus"], capture_output=True, text=True, check=False
     )
-    assert result.returncode == ExitCode.NOT_IMPLEMENTED
+    assert result.returncode == ExitCode.USAGE
 
 
 def test_wtf_error_maps_to_its_exit_code(
@@ -298,3 +295,69 @@ def test_unprintable_characters_do_not_break_the_exit_status() -> None:
     )
     assert result.returncode == 3
     assert b"Error: \\u2603" in result.stderr
+
+
+UNKNOWN_FAILURE = _py("import sys; sys.exit('Error: frobnicator exploded, password=hunter22')")
+
+
+def test_model_is_asked_when_no_rule_matches(capsys: pytest.CaptureFixture[str]) -> None:
+    with serve() as ollama:
+        configure(f'[llm]\nenabled = true\nmodel = "demo"\nurl = "{ollama.url}"')
+        assert main(["run", "--", *UNKNOWN_FAILURE]) == 1
+        (request,) = ollama.requests
+    assert "hunter22" not in request["prompt"]
+    assert "password=[REDACTED_PASSWORD]" in request["prompt"]
+    err = capsys.readouterr().err
+    assert "bytes of redacted output to local model demo" in err
+    assert "[diagnosis] local model (unverified; its own confidence estimate: 62%)" in err
+    assert "Suggested command (not run): frob --init" in err
+
+
+def test_model_is_not_asked_when_a_rule_matches_or_it_is_off(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with serve() as ollama:
+        configure(f'[llm]\nenabled = true\nmodel = "demo"\nurl = "{ollama.url}"')
+        assert main(["run", "--", *MISSING_MODULE]) == 1
+        assert main(["run", "--no-llm", "--", *UNKNOWN_FAILURE]) == 1
+        assert main(["run", "--json", "--", *_py("print('Error: but it exits 0')")]) == 0
+        assert ollama.requests == []
+    assert "[llm]" not in capsys.readouterr().err
+
+
+def test_unavailable_model_does_not_change_the_result(capsys: pytest.CaptureFixture[str]) -> None:
+    configure('[llm]\nmodel = "demo"\nurl = "http://127.0.0.1:1"\ntimeout = 5')
+    assert main(["run", "--llm", "--", *UNKNOWN_FAILURE]) == 1
+    err = capsys.readouterr().err
+    assert "[llm] asked local model demo: no model server" in err
+    assert "no rule matched" in err
+
+
+def test_llm_option_needs_a_model_name(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.run_guarded(["run", "--llm", "--", *_py("pass")]) == ExitCode.DATA_ERROR
+    assert "needs a model name" in capsys.readouterr().err
+
+
+def test_doctor_without_a_model(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["doctor"]) == ExitCode.SUCCESS
+    out = capsys.readouterr().out
+    assert "ok    rules: 11 built-in rules" in out
+    assert "off   local model" in out
+
+
+def test_doctor_checks_the_model(capsys: pytest.CaptureFixture[str]) -> None:
+    with serve() as ollama:
+        configure(f'[llm]\nenabled = true\nmodel = "demo"\nurl = "{ollama.url}"')
+        assert main(["doctor"]) == ExitCode.SUCCESS
+        assert "ok    local model: demo" in capsys.readouterr().out
+        ollama.models = []
+        assert main(["doctor"]) == ExitCode.SUCCESS
+        assert "run `ollama pull demo`" in capsys.readouterr().out
+    assert main(["doctor"]) == ExitCode.SUCCESS
+    assert "rules still work without it" in capsys.readouterr().out
+
+
+def test_doctor_fails_on_a_broken_config(capsys: pytest.CaptureFixture[str]) -> None:
+    configure("[capture")
+    assert main(["doctor"]) == ExitCode.DATA_ERROR
+    assert "FAIL  configuration" in capsys.readouterr().out

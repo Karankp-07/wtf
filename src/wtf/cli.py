@@ -69,6 +69,14 @@ def _output_limit(value: str) -> int:
     return number
 
 
+def _add_llm_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--llm",
+        action=argparse.BooleanOptionalAction,
+        help="ask the configured local model when no rule matches",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = _Parser(
         prog="wtf",
@@ -97,6 +105,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="print the report as JSON on stdout; the command's own output goes to stderr",
     )
+    _add_llm_option(run)
     run.add_argument(
         "argv",
         nargs=argparse.REMAINDER,
@@ -107,6 +116,7 @@ def build_parser() -> argparse.ArgumentParser:
     diagnose = sub.add_parser("diagnose", help="diagnose a previously captured log file")
     diagnose.add_argument("-i", "--input", required=True, type=_existing_file, help="log file")
     diagnose.add_argument("--json", action="store_true", help="print the report as JSON")
+    _add_llm_option(diagnose)
 
     explain = sub.add_parser("explain", help="show a previous diagnosis in full")
     explain.add_argument(
@@ -142,11 +152,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             command,
             timeout=args.timeout,
             max_output_bytes=args.max_output_bytes,
+            llm=args.llm,
             echo=not args.no_echo,
             as_json=args.json,
         )
     if args.command == "diagnose":
-        return commands.diagnose_file(args.input, as_json=args.json)
+        return commands.diagnose_file(args.input, llm=args.llm, as_json=args.json)
     if args.command == "explain":
         return commands.explain_last(as_json=args.json)
     if args.command == "rules":
@@ -154,8 +165,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "config":
         return commands.show_config()
     if args.command == "doctor":
-        sys.stderr.write("wtf doctor: not implemented yet, planned for milestone M7.\n")
-        return ExitCode.NOT_IMPLEMENTED
+        return commands.doctor()
 
     # No subcommand: show help and report a usage error.
     parser.print_help(sys.stderr)

@@ -17,6 +17,12 @@ mask_paths = true
 
 [history]
 save_last = false
+
+[llm]
+enabled = true
+url = "http://localhost:9999"
+model = "demo:7b"
+timeout = 12
 """
 
 
@@ -38,6 +44,10 @@ def test_every_setting_is_read(tmp_path: Path) -> None:
         redact_entropy=False,
         mask_paths=True,
         save_last=False,
+        llm_enabled=True,
+        llm_url="http://localhost:9999",
+        llm_model="demo:7b",
+        llm_timeout=12.0,
     )
 
 
@@ -57,6 +67,9 @@ def test_shown_settings_can_be_read_back(tmp_path: Path, config: Config) -> None
         ("[capture]\nmax_output_bytes = 10", "config.toml.capture.max_output_bytes"),
         ("[privacy]\nentropy = 1", "config.toml.privacy.entropy"),
         ("history = true", "config.toml.history"),
+        ("[llm]\nenabled = true", "config.toml.llm.model"),
+        ('[llm]\nurl = "http://example.test"', "config.toml.llm.url"),
+        ("[llm]\ntimeout = 0", "config.toml.llm.timeout"),
     ],
 )
 def test_mistakes_are_reported(tmp_path: Path, text: str, where: str) -> None:

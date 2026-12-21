@@ -6,6 +6,7 @@ an error naming the bad field; it is never ignored or partly applied.
 
 from __future__ import annotations
 
+import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,11 +14,15 @@ from pathlib import Path
 from wtf.capture import DEFAULT_MAX_OUTPUT_BYTES, MIN_MAX_OUTPUT_BYTES
 from wtf.core.errors import SchemaError
 from wtf.core.schema import ObjectReader
+from wtf.llm import is_loopback_url
 
 if sys.version_info >= (3, 11):
     import tomllib
 else:
     import tomli as tomllib
+
+DEFAULT_LLM_URL = "http://127.0.0.1:11434"
+DEFAULT_LLM_TIMEOUT = 60.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +37,12 @@ class Config:
     mask_paths: bool = False
     # Keep the last redacted report for `wtf explain --last`.
     save_last: bool = True
+    # Ask a local model when no rule matches.
+    llm_enabled: bool = False
+    llm_url: str = DEFAULT_LLM_URL
+    llm_model: str = ""
+    # Seconds to wait for an answer.
+    llm_timeout: float = DEFAULT_LLM_TIMEOUT
 
     def to_toml(self) -> str:
         """The effective settings in the format of config.toml."""
@@ -52,6 +63,12 @@ class Config:
                 "",
                 "[history]",
                 f"save_last = {flag(self.save_last)}",
+                "",
+                "[llm]",
+                f"enabled = {flag(self.llm_enabled)}",
+                f"url = {json.dumps(self.llm_url)}",
+                f"model = {json.dumps(self.llm_model)}",
+                f"timeout = {self.llm_timeout}",
             ]
         )
 
@@ -81,6 +98,12 @@ def load_config(path: Path) -> Config:
     history = reader.section("history")
     save_last = history.flag("save_last", default=True)
     history.finish()
+    llm = reader.section("llm")
+    llm_enabled = llm.flag("enabled", default=False)
+    llm_url = llm.text("url", default=DEFAULT_LLM_URL)
+    llm_model = llm.text("model", default="")
+    llm_timeout = llm.optional_number("timeout")
+    llm.finish()
     reader.finish()
 
     if timeout is not None and not timeout > 0:
@@ -89,10 +112,20 @@ def load_config(path: Path) -> Config:
         raise SchemaError(
             f"{path.name}.capture.max_output_bytes", f"must be at least {MIN_MAX_OUTPUT_BYTES}"
         )
+    if not is_loopback_url(llm_url):
+        raise SchemaError(f"{path.name}.llm.url", "must be an http address on this machine")
+    if llm_enabled and not llm_model:
+        raise SchemaError(f"{path.name}.llm.model", "must be set when the model is enabled")
+    if llm_timeout is not None and not llm_timeout > 0:
+        raise SchemaError(f"{path.name}.llm.timeout", "must be greater than 0")
     return Config(
         timeout=timeout,
         max_output_bytes=max_output_bytes,
         redact_entropy=entropy,
         mask_paths=mask_paths,
         save_last=save_last,
+        llm_enabled=llm_enabled,
+        llm_url=llm_url,
+        llm_model=llm_model,
+        llm_timeout=DEFAULT_LLM_TIMEOUT if llm_timeout is None else llm_timeout,
     )

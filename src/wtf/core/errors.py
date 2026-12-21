@@ -31,6 +31,10 @@ class MissingInputError(WtfError):
     exit_code = ExitCode.NO_INPUT
 
 
+class ModelError(WtfError):
+    """The local model is unavailable or gave no usable answer."""
+
+
 class SchemaError(WtfError, ValueError):
     """Serialized data (JSON, rules, model output) does not match the expected schema.
 

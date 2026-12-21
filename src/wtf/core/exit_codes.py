@@ -18,9 +18,6 @@ class ExitCode(IntEnum):
     DATA_ERROR = 65
     # Requested input does not exist (for example, no saved diagnosis yet).
     NO_INPUT = 66
-    # The subcommand is part of the CLI contract but not built yet.
-    # Never reported as success.
-    NOT_IMPLEMENTED = 69
     # Unexpected internal failure.
     INTERNAL = 70
 

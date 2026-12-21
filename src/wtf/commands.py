@@ -16,10 +16,12 @@ from pathlib import Path
 from wtf import history, paths
 from wtf.capture import RunOptions, RunResult, run_command
 from wtf.config import Config, load_config
+from wtf.core.errors import ModelError, SchemaError, WtfError
 from wtf.core.exit_codes import SIGNAL_EXIT_BASE, ExitCode
 from wtf.core.serialization import to_json
 from wtf.diagnosis import load_builtin_rules
-from wtf.pipeline import analyse_file, analyse_run, make_redactor
+from wtf.llm import OllamaClient
+from wtf.pipeline import Analyser
 from wtf.report import Report, render, report_to_dict
 
 _INTERRUPTED = SIGNAL_EXIT_BASE + signal.SIGINT
@@ -63,6 +65,14 @@ def _describe_run(result: RunResult) -> list[str]:
     return lines
 
 
+def _load_config(llm: bool | None) -> Config:
+    """The settings in effect, with the --llm / --no-llm choice applied."""
+    config = load_config(paths.config_file())
+    if llm and not config.llm_model:
+        raise SchemaError("--llm", f"needs a model name: set [llm] model in {paths.config_file()}")
+    return config if llm is None else dataclasses.replace(config, llm_enabled=llm)
+
+
 def _save(report: Report, config: Config) -> None:
     if not config.save_last:
         return
@@ -77,17 +87,17 @@ def run(
     *,
     timeout: float | None,
     max_output_bytes: int | None,
+    llm: bool | None,
     echo: bool,
     as_json: bool,
 ) -> int:
     # Load everything that can fail before running the command, not after.
-    config = load_config(paths.config_file())
+    config = _load_config(llm)
     if timeout is not None:
         config = dataclasses.replace(config, timeout=timeout)
     if max_output_bytes is not None:
         config = dataclasses.replace(config, max_output_bytes=max_output_bytes)
-    rules = load_builtin_rules()
-    redactor = make_redactor(config)
+    analyser = Analyser(config)
 
     stdout = getattr(sys.stderr if as_json else sys.stdout, "buffer", None)
     stderr = getattr(sys.stderr, "buffer", None)
@@ -111,10 +121,8 @@ def run(
     # Success needs no explanation, and neither does the user pressing Ctrl-C.
     failed = status not in (ExitCode.SUCCESS, _INTERRUPTED)
     if failed or as_json:
-        report = analyse_run(result, redactor, rules)
-        if not failed:
-            report = dataclasses.replace(report, diagnoses=())
-        else:
+        report = analyser.analyse_run(result)
+        if failed:
             _save(report, config)
         if as_json:
             print(to_json(report_to_dict(report)))
@@ -128,9 +136,9 @@ def _show(report: Report, *, as_json: bool, verbose: bool) -> int:
     return ExitCode.SUCCESS
 
 
-def diagnose_file(path: Path, *, as_json: bool) -> int:
-    config = load_config(paths.config_file())
-    report = analyse_file(path, config, make_redactor(config), load_builtin_rules())
+def diagnose_file(path: Path, *, llm: bool | None, as_json: bool) -> int:
+    config = _load_config(llm)
+    report = Analyser(config).analyse_file(path)
     _save(report, config)
     return _show(report, as_json=as_json, verbose=False)
 
@@ -160,3 +168,41 @@ def list_rules() -> int:
         print(f"{rule_id:<{id_width}}  {category:<{category_width}}  {title}")
     print(f"\n{len(rule_set.rules)} built-in rules (rule format version {rule_set.format_version})")
     return ExitCode.SUCCESS
+
+
+def doctor() -> int:
+    """Check what WTF depends on. Only problems that stop it from working are failures."""
+    failed = False
+
+    def report(status: str, name: str, detail: str) -> None:
+        print(f"{status:<5} {name}: {detail}")
+
+    report("ok", "python", ".".join(map(str, sys.version_info[:3])))
+
+    config = Config()
+    path = paths.config_file()
+    try:
+        config = load_config(path)
+        report("ok", "configuration", str(path) if path.exists() else "using defaults")
+    except WtfError as exc:
+        failed = True
+        report("FAIL", "configuration", str(exc))
+
+    try:
+        report("ok", "rules", f"{len(load_builtin_rules().rules)} built-in rules")
+    except WtfError as exc:
+        failed = True
+        report("FAIL", "rules", str(exc))
+
+    if not config.llm_enabled:
+        report("off", "local model", "optional; enable it in the [llm] settings")
+    else:
+        client = OllamaClient(config.llm_url, config.llm_model, config.llm_timeout)
+        try:
+            if client.is_installed():
+                report("ok", "local model", f"{client.name} at {config.llm_url}")
+            else:
+                report("warn", "local model", f"not installed; run `ollama pull {client.name}`")
+        except ModelError as exc:
+            report("warn", "local model", f"{exc}; rules still work without it")
+    return ExitCode.DATA_ERROR if failed else ExitCode.SUCCESS
