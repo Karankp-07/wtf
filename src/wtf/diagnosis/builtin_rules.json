@@ -10,15 +10,15 @@
           "address already in use",
           "\\bEADDRINUSE\\b",
           "port is already allocated",
-          "\\bport \\d{2,5} (?:is|was) already in use",
+          "\\bport \\d{2,5} (?:is|was) (?:already )?in use(?![.,]? *(?:trying|using))",
           "only one usage of each socket address"
         ]
       },
       "extract": {
         "port": {
           "patterns": [
-            "\\bport\\s+(?P<port>\\d{2,5})\\b",
-            "(?:\\d+\\.\\d+\\.\\d+\\.\\d+|\\]|localhost|::|\\btcp\\s*):(?P<port>\\d{2,5})\\b",
+            "\\bport:?\\s+(?P<port>\\d{2,5})\\b",
+            "(?:\\d+\\.\\d+\\.\\d+\\.\\d+|\\]|localhost|::|\\*|\\btcp\\s*):(?P<port>\\d{2,5})\\b",
             "\\('[^']*', (?P<port>\\d{2,5})\\)"
           ],
           "default": "not shown in the output"
@@ -41,20 +41,22 @@
           "command not found",
           "is not recognized as an internal or external command",
           "is not recognized as (?:the |a )?name of a cmdlet",
-          "^(?:\\S*/)?(?:da)?sh: (?:line )?\\d+: \\S+: not found$",
+          "^(?:\\S*/)?(?:da|a)?sh: (?:(?:line )?\\d+: )?\\S+: not found$",
           "^Command '[^']+' not found\\b",
-          "^fish: Unknown command\\b"
+          "^fish: Unknown command\\b",
+          "^(?:\\S*/)?env: ['‘].+['’]: No such file or directory$"
         ]
       },
       "extract": {
         "command": {
           "patterns": [
-            "command not found: (?P<command>[\\w.+-]+)",
+            "command not found: (?P<command>[\\w./+-]+)",
             "(?:^|\\s)(?:line \\d+: )?(?P<command>[\\w.+-]+): command not found",
             "'(?P<command>[^']+)' is not recognized",
-            "sh: (?:line )?\\d+: (?P<command>\\S+): not found$",
+            "sh: (?:(?:line )?\\d+: )?(?P<command>\\S+): not found$",
             "^Command '(?P<command>[^']+)' not found\\b",
-            "^fish: Unknown command:? '?(?P<command>[\\w./+-]+)"
+            "^fish: Unknown command:? '?(?P<command>[\\w./+-]+)",
+            "^(?:\\S*/)?env: ['‘](?P<command>[^'’]+)['’]: "
           ],
           "default": "the command"
         }
@@ -69,17 +71,17 @@
       "title": "Permission denied",
       "match": {
         "any": [
-          "permission denied",
+          "^(?!(?=.*\\bbind\\b).*(?:\\]|\\*|::|localhost|\\btcp\\d? ?|\\d+\\.\\d+\\.\\d+\\.\\d+):\\d{1,5}\\b).*permission denied",
           "\\bEACCES\\b",
           "operation not permitted",
           "Access to the path '.+' is denied",
-          "insufficient permission for adding an object"
+          "insufficient permission for adding an object",
+          "\\bjava\\.nio\\.file\\.AccessDeniedException\\b"
         ],
         "none": [
           "permission denied \\((?:publickey|password|keyboard-interactive)",
           "docker daemon socket",
-          "\\blisten EACCES\\b",
-          "\\bbind\\b.*permission denied"
+          "\\blisten EACCES\\b.*(?:\\]|\\*|::|localhost|\\btcp\\d? ?|\\d+\\.\\d+\\.\\d+\\.\\d+):\\d{1,5}\\b"
         ]
       },
       "extract": {
@@ -87,6 +89,7 @@
           "patterns": [
             "Access to the path '(?P<path>[^']+)' is denied",
             "repository database (?P<path>\\S+)",
+            "\\bAccessDeniedException: (?P<path>(?:[A-Za-z]:)?[^\\s:]+)",
             "['‘`](?P<path>[^'\\u2019`]+)['’`][^\\n]*(?:permission denied|operation not permitted)",
             "(?P<path>\\.{0,2}/[^\\s:'\\\"]+):? [^\\n]*(?:permission denied|operation not permitted)",
             "(?:permission denied|EACCES)[^\\n]*?(?P<path>\\.{0,2}/[^\\s:'\\\"]+)"
@@ -114,7 +117,8 @@
       "extract": {
         "branch": {
           "patterns": [
-            "\\[rejected\\]\\s+\\S+\\s+->\\s+(?P<branch>\\S+)"
+            "\\[rejected\\]\\s+\\S+\\s+->\\s+(?P<branch>\\S+)",
+            "^!\\s+\\S+:refs/heads/(?P<branch>\\S+)\\s+\\[rejected\\]"
           ],
           "default": "the remote branch"
         }
@@ -131,6 +135,7 @@
         "any": [
           "ModuleNotFoundError: No module named",
           "ImportError: No module named",
+          "ImportModuleError: .*No module named",
           "^(?:\\S*[/\\\\])?python[\\d.]*(?:\\.exe)?: No module named"
         ]
       },
@@ -182,7 +187,7 @@
       "match": {
         "any": [
           "undefined reference to",
-          "\\bld(?:\\.\\w+)?: (?:error: )?undefined symbol: ",
+          "\\b(?:ld(?:\\.\\w+)?|mold): (?:error: )?undefined symbol: ",
           "Undefined symbols for architecture",
           "^\\s+\"[^\"]+\", referenced from:$",
           "error LNK20(?:01|19): unresolved external symbol "
@@ -192,6 +197,7 @@
         "symbol": {
           "patterns": [
             "undefined reference to ['‘`](?P<symbol>[^'\\u2019`]+)['’`]",
+            "undefined reference to symbol '(?P<symbol>[^'@]+)",
             "undefined symbol: (?P<symbol>\\S+)",
             "\"(?P<symbol>[^\"]+)\", referenced from:$",
             "unresolved external symbol \"(?P<symbol>[^\"]+)\"",
@@ -213,14 +219,16 @@
           "cannot find -l",
           "\\bld: library '.+' not found",
           "\\bld: library not found for -l",
+          "\\bmold: (?:fatal|error): library not found: ",
           "error LNK1(?:104|181): cannot open (?:input )?file '.+\\.lib'"
         ]
       },
       "extract": {
         "library": {
           "patterns": [
-            "cannot find -l(?P<library>[\\w.+-]+)",
+            "cannot find -l(?P<library>:?[\\w.+-]+)",
             "ld: library '(?P<library>[^']+)' not found",
+            "mold: \\w+: library not found: (?P<library>\\S+)",
             "library not found for -l(?P<library>[\\w.+-]+)",
             "cannot open (?:input )?file '(?P<library>[^']+)'"
           ],
@@ -238,14 +246,16 @@
       "match": {
         "any": [
           "did not complete successfully: exit code",
-          "The command '.+' returned a non-zero code"
+          "The command '.+' returned a non-zero code",
+          "building at STEP \"RUN .+\": while running runtime"
         ]
       },
       "extract": {
         "step": {
           "patterns": [
             "process \\\"(?P<step>[^\\\"]+)\\\" did not complete successfully",
-            "The command '(?P<step>[^']+)' returned"
+            "The command '(?P<step>[^']+)' returned",
+            "building at STEP \"RUN (?P<step>.+)\": while running"
           ],
           "default": "a build step"
         }
@@ -267,13 +277,17 @@
           "unable to resolve dependency tree",
           "Could not resolve dependency",
           "npm ERR! code ETARGET",
-          "No matching version found for"
+          "No matching version found for",
+          "Couldn't find any versions for \"",
+          "No version matching \".+\" found for specifier"
         ]
       },
       "extract": {
         "package": {
           "patterns": [
             "\\bpeer (?P<package>(?:@[^\\s@/]+/)?[^\\s@]+)@",
+            "Couldn't find any versions for \"(?P<package>[^\"]+)\"",
+            "found for specifier \"(?P<package>[^\"]+)\"",
             "No matching version found for (?P<package>\\S+?)\\.?$"
           ],
           "default": "a dependency",
@@ -291,18 +305,20 @@
       "match": {
         "any": [
           "No matching distribution found for",
-          "Could not find a version that satisfies the requirement"
+          "Could not find a version that satisfies the requirement",
+          "\\bthere is no version of \\S+ and you require"
         ],
         "none": [
-          "Failed to establish a new connection",
-          "\\bSSLError\\b"
+          "\\bRetry\\(total=0\\b",
+          "Could not fetch URL"
         ]
       },
       "extract": {
         "requirement": {
           "patterns": [
             "No matching distribution found for (?P<requirement>\\S+)",
-            "satisfies the requirement (?P<requirement>\\S+)"
+            "satisfies the requirement (?P<requirement>\\S+)",
+            "there is no version of (?P<requirement>\\S+)"
           ],
           "default": "a requirement"
         }

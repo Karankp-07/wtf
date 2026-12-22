@@ -99,6 +99,12 @@ class TestBehaviour:
         assert result.counts() == {"PASSWORD": 1}
         assert elapsed < 5.0, f"redaction took {elapsed:.1f}s"
 
+    def test_unfinished_certificates_are_fast(self) -> None:
+        text = "-----BEGIN CERTIFICATE-----\n" * 20_000
+        start = time.perf_counter()
+        redactor.redact(text)
+        assert time.perf_counter() - start < 5.0
+
 
 class TestEntropy:
     def test_shannon_entropy(self) -> None:
@@ -175,6 +181,43 @@ class TestPaths:
         )
 
 
+class TestHarmlessNeighbours:
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "DB_PASSWORD=\nDB_HOST=localhost",
+            "pass it with --password\nor set it in the config file",
+            "PWD=/home/alex/project",
+            "gcc -I/usr/include/mysql -pthread -o app main.c",
+            "ConvertTo-SecureString : Cannot bind argument to parameter",
+            "login failed password incorrect",
+            "('password', 'must be at least 8 characters')",
+            "password = var.db_password",
+            "src/session_key.rs:88:31",
+        ],
+    )
+    def test_nothing_is_hidden(self, text: str) -> None:
+        assert redactor.redact(text).text == text
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "curl -u bob:hunter22 https://example.test",
+            "curl --user 'bob:hunter22' https://example.test",
+            "mysql -p'hunter22' shop",
+            "sudo /usr/bin/mysqldump -u root -phunter22 shop",
+            "password=data.Hunter22",
+            "PASSWORD=os.environ.hunter22",
+            "DB_PASSWORD=12345:hunter22",
+            "password::hunter22",
+            "password:\nhunter22\n",
+            '"password":\n  "hunter22"',
+        ],
+    )
+    def test_a_secret_there_is_still_found(self, text: str) -> None:
+        assert "unter22" not in redactor.redact(text).text
+
+
 class TestArgv:
     def test_secret_in_the_argument_after_its_flag(self) -> None:
         secret = "correct horse battery"  # spaces: a text pattern would stop at the first
@@ -200,6 +243,12 @@ class TestArgv:
             (["x", "--password", "-hunter"], "--password [REDACTED_PASSWORD]"),
             (["curl", "-u", "bob:hunter"], "-u bob:[REDACTED_PASSWORD]"),
             (["/usr/bin/mysql", "-phunter", "shop"], "-p[REDACTED_PASSWORD] shop"),
+            (["mysql", "-pmy hunter", "shop"], "-p[REDACTED_PASSWORD] shop"),
+            (["mysql", "-phun'ter", "shop"], "-p[REDACTED_PASSWORD] shop"),
+            (["curl", "-ubob:hunter", "x"], "-ubob:[REDACTED_PASSWORD] x"),
+            (["/bin/sshpass", "-phunter", "ssh"], "-p[REDACTED_PASSWORD] ssh"),
+            (["x", "-passin", "pass:hunter", "y"], "-passin pass:[REDACTED_PASSWORD] y"),
+            (["htpasswd", "-b", "f", "bob", "hunter"], "-b f bob [REDACTED_PASSWORD]"),
             (["sudo", "sshpass", "-p", "hunter", "ssh"], "sshpass -p [REDACTED_PASSWORD] ssh"),
             (["x", "\x1b[1mAPI_TOKEN\x1b[0m=hunter\nsecond"], "API_TOKEN=[REDACTED_TOKEN] second"),
         ],
@@ -218,6 +267,7 @@ class TestArgv:
             ("docker", "run", "-u", "root", "image"),
             ("docker", "run", "--name", "mysql", "-p3306:3306", "image"),
             ("mkdir", "-parents", "x"),
+            ("pytest", "tests/mysql", "-pno:cacheprovider"),
             ("sshpass", "-e", "ssh", "-p", "2222", "host"),
             ("tool", "--pass-through", "yes"),
         ],

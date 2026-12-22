@@ -52,6 +52,6 @@ Options go before `--`. Everything after `--` belongs to the command.
 * If a background process keeps the output pipe open after the command
   exits, WTF waits 2 seconds, then reports that the output may be incomplete.
 * Programs see pipes rather than a terminal, so some turn off colours or
-  progress bars. A PTY mode for interactive programs is planned separately.
+  progress bars. There is no PTY mode for interactive programs.
 * On Windows, `.cmd` and `.bat` commands such as `npm` are not found by name,
   and signal handling is limited. WTF targets Linux first.

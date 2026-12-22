@@ -14,7 +14,7 @@ dependencies = [
   "tomli>=2; python_version < '3.11'",
 ]
 classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
+  "Development Status :: 3 - Alpha",
   "Environment :: Console",
   "License :: OSI Approved :: MIT License",
   "Operating System :: POSIX :: Linux",

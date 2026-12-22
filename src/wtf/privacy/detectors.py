@@ -105,7 +105,8 @@ def known_formats(text: str) -> Iterator[Span]:
 # Values that are clearly not secrets: empty, masked, variables, templates.
 _PLACEHOLDER = re.compile(
     r"^(?:|\*+|x{3,}|X{3,}|<[^>]*>|\$\{?[\w.-]*\}?|%\(?\w*\)?[sd]|\{\{.*\}\}|\{[\w.]*\}"
-    r"|os\.(?:environ|getenv)\b.*|process\.env\b.*"
+    r"|os\.(?:environ\[|environ\.get\(|getenv\().*|process\.env[.\[].*"
+    r"|(?-i:(?:var|local|data)\.[a-z_.]+)|\(sensitive"
     r"|null|none|nil|true|false|undefined|redacted|\d{1,7})$",
     re.IGNORECASE,
 )
@@ -146,7 +147,7 @@ _SECRET_FLAG = (
     r"--?(?:[\w-]{1,30}-)?(?:pass(?![\w-])|password|passwd|token|secret|api-key|apikey|access-key|auth-token|client-secret)"
     r"[\w-]{0,30}"
 )
-_FLAG = re.compile(rf"(?i)(?<![\w-])(?P<name>{_SECRET_FLAG})\s+(?P<value>(?!-)[^\s'\"\])]+)")
+_FLAG = re.compile(rf"(?i)(?<![\w-])(?P<name>{_SECRET_FLAG})[^\S\n]+(?P<value>(?!-)[^\s'\"\])]+)")
 _FLAG_NOT_A_VALUE = re.compile(r"(?i)-(?:file|path|env|stdin|command|helper|from|name|id)$")
 _METAVAR = re.compile(r"^(?:[A-Z][A-Z0-9_]*|string|value)$")
 # The password in a documented URL format, `scheme://USER:PASSWORD@HOST`.
@@ -156,25 +157,60 @@ _URL_METAVAR = re.compile(r"^(?:PASSWORD|PASSWD|PASS)$")
 _NOTATIONS: list[tuple[str, re.Pattern[str]]] = [
     (label, re.compile(pattern, re.IGNORECASE))
     for label, pattern in [
-        # `aws configure`
-        ("SECRET", r"\bsecret access key(?: \[[^\]\n]{0,40}\])?:\s*(?P<value>\S+)"),
-        # `mysql -pSECRET`; a pair of numbers is a port mapping, as in `docker run -p3306:3306`
+        # `aws configure set aws_secret_access_key SECRET`, and the prompt of `aws configure`
+        (
+            "SECRET",
+            r"\b(?:aws_secret_access_key[ \t]|secret access key(?: \[[^\]\n]{0,40}\])?:)[ \t]*"
+            r"(?P<value>[\w/+=]{16,})",
+        ),
+        # `curl -u USER:SECRET`
         (
             "PASSWORD",
-            r"\b(?:mysql|mariadb)\w{0,20}(?:\.exe)?\s[^\n|;]{0,400}?(?<=\s)-p(?P<value>(?!\d+:\d)[^\s'\"]+)",
+            r"\bcurl(?:\.exe)?[ \t][^\n]{0,400}?(?<=[ \t])(?:-u[ \t]*|--user[ \t=])['\"]?"
+            r"[^\s:'\"]{1,64}:(?P<value>[^\s'\"]+)",
         ),
-        ("PASSWORD", r"\bsshpass\s+-p\s*(?P<value>[^\s'\"]+)"),
+        # `mysql -pSECRET`, with mysql as the command: not a folder, library or container name.
+        # A pair of numbers is a port mapping, as in `docker run --name mysql -p3306:3306`.
+        (
+            "PASSWORD",
+            r"(?<![\w./\\=-])(?:[\w./\\:-]{0,200}[/\\]bin[/\\])?(?:mysql|mariadb)\w{0,20}(?:\.exe)?"
+            r"[ \t][^\n|;&]{0,400}?(?<=[ \t])-p['\"]?(?P<value>(?!\d+:\d)[^\s'\"]+)",
+        ),
+        ("PASSWORD", r"\bsshpass[ \t]+-p[ \t]*['\"]?(?P<value>[^\s'\"]+)"),
         # openssl
-        ("PASSWORD", r"\s-pass(?:in|out)?\s+pass:(?P<value>[^\s'\"]+)"),
+        ("PASSWORD", r"[ \t]-pass(?:in|out)?[ \t]+['\"]?pass:(?P<value>[^\s'\"]+)"),
+        # `htpasswd -b FILE USER SECRET`, also as -bc and similar
+        (
+            "PASSWORD",
+            r"\bhtpasswd[ \t]+-[a-z]*b[a-z]*[ \t]+\S+[ \t]+\S+[ \t]+['\"]?(?P<value>[^\s'\"]+)",
+        ),
+        # PowerShell
+        (
+            "PASSWORD",
+            r"\bConvertTo-SecureString[ \t]+(?:-String[ \t]+['\"]?|['\"])(?P<value>[^\s'\"$]+)",
+        ),
+        # ODBC and ADO connection strings
+        ("PASSWORD", r";[ \t]*pwd=\{?(?P<value>[^;\s'\"{}$]+)"),
+        # The new value in a Terraform plan; the old one is an ordinary assignment
+        ("PASSWORD", r"password\w{0,64}[ \t]*=[ \t]*\"[^\"\n]*\" -> \"(?P<value>[^\"\n]+)"),
+        # A Discord bot token
+        (
+            "TOKEN",
+            r"(?<![\w.-])(?P<value>[\w-]{24,28}\.[\w-]{6}\.[\w-]{27,40})(?![\w.-])",
+        ),
         # .netrc
-        ("PASSWORD", r"\blogin\s+\S+\s+password\s+(?P<value>\S+)"),
+        (
+            "PASSWORD",
+            r"\b(?:machine[ \t]+\S+|default)[ \t]+login[ \t]+\S+[ \t]+password[ \t]+(?P<value>\S+)",
+        ),
         # "Generated password for alex is ..."; the digit keeps prose out
-        ("PASSWORD", r"\bpassword(?: for \S+)? is:?\s+(?P<value>(?=\S*\d)\S{8,})"),
+        ("PASSWORD", r"\bpassword(?: for \S+)? is:?[ \t]+(?P<value>(?!\d+-)(?=\S*\d)\S{8,})"),
     ]
 ]
-# `define('DB_PASSWORD', '...')` and similar calls.
+# `define('DB_PASSWORD', '...')`, `setenv("API_KEY", "...")` and similar calls.
 _CALL = re.compile(
-    r"\(\s*(['\"])(?P<name>[\w.-]{1,64})\1\s*,\s*(['\"])(?P<value>[^'\"\n]{1,512})\3"
+    r"(?:define|env|[sS]et|setItem|setProperty)\(\s*(['\"])(?P<name>[\w.-]{1,64})\1\s*,"
+    r"\s*(['\"])(?P<value>[^'\"\n]{1,512})\3"
 )
 
 # Assignment names are found from a keyword outward, rather than with one big
@@ -189,9 +225,14 @@ _MAX_NAME_LENGTH = 64
 _NOT_SECRET_NAME = re.compile(
     r"(?i)tokeniz|(?:^|[_.-])(?:max|num|total|n)[_.-]?tokens?$|tokens?[_.-]?(?:count|limit|len|usage|used)$"
     r"|[_.-](?:file|path|dir|url|uri|endpoint|env|type|length|len|count|size|limit|name|policy|rotation)$"
+    r"|\.(?:py|rs|go|js|ts|rb|java|c|cc|cpp|h|cs|php)$"
 )
+# The value may be on the next line when it is quoted, or stands alone there and has
+# a digit. Otherwise the next line is something else: `DB_PASSWORD=` followed by `DB_HOST=x`.
+_NEXT_LINE = r"[^\S\n]*\n[^\S\n]*(?=['\"]|(?=[^\s=:]{0,200}\d)[^\s=:]{1,200}[^\S\n]*(?:\n|\Z))"
 _ASSIGNMENT_TAIL = re.compile(
-    r"(?P<name_quote>['\"]?)\s*(?P<sep>:=|=>|=|:(?!:))\s*"
+    r"(?P<name_quote>['\"]?)[^\S\n]*(?P<sep>:=|=>|=|:)"
+    rf"(?:{_NEXT_LINE}|[^\S\n]*)"
     r"(?:(?P<quote>['\"])(?P<quoted>[^'\"\n]{0,512})(?P=quote)"
     r"|(?P<value><[^>\s]{0,100}>|[^\s'\",;&)}\]>]{1,512}))"
 )
@@ -259,6 +300,13 @@ def assignments(text: str) -> Iterator[Span]:
             yield span
 
 
+def notations(text: str) -> Iterator[Span]:
+    for label, pattern in _NOTATIONS:
+        for match in pattern.finditer(text):
+            if span := _value_span(match, label):
+                yield span
+
+
 def context(text: str) -> Iterator[Span]:
     for match in _AUTH_SCHEME.finditer(text):
         label = "BASIC_AUTH" if match.group("scheme").lower() == "basic" else "TOKEN"
@@ -277,10 +325,7 @@ def context(text: str) -> Iterator[Span]:
             continue
         if span := _value_span(match, "PASSWORD"):
             yield span
-    for label, pattern in _NOTATIONS:
-        for match in pattern.finditer(text):
-            if span := _value_span(match, label):
-                yield span
+    yield from notations(text)
     for match in _CALL.finditer(text):
         name = match.group("name")
         if not _SECRET_KEYWORD.search(name) or _NOT_SECRET_NAME.search(name):
@@ -314,10 +359,16 @@ _NOT_SECRET_PREFIX = re.compile(
 )
 _VOWELS = frozenset("aeiouAEIOU")
 # Public keys and certificates look random but are not secret.
-_PUBLIC_PEM_BLOCK = re.compile(
-    r"-----BEGIN (?![A-Z0-9 ]*PRIVATE)[A-Z0-9 ]{1,40}-----.*?-----END [A-Z0-9 ]{1,40}-----",
-    re.DOTALL,
-)
+_PUBLIC_PEM_BEGIN = re.compile(r"-----BEGIN (?![A-Z0-9 ]{0,40}PRIVATE)[A-Z0-9 ]{1,40}-----")
+
+
+def _public_blocks(text: str) -> Iterator[tuple[int, int]]:
+    position = 0
+    while (match := _PUBLIC_PEM_BEGIN.search(text, position)) and (
+        end := text.find("-----END ", match.end())
+    ) != -1:
+        yield match.start(), end
+        position = end
 
 
 def shannon_entropy(value: str) -> float:
@@ -344,9 +395,12 @@ def looks_random(token: str) -> bool:
 
 
 def high_entropy(text: str) -> Iterator[Span]:
-    public_blocks = [m.span() for m in _PUBLIC_PEM_BLOCK.finditer(text)]
+    public_blocks = _public_blocks(text)
+    block = next(public_blocks, None)
     for match in _CANDIDATE.finditer(text):
-        if any(start <= match.start() < end for start, end in public_blocks):
+        while block and block[1] <= match.start():
+            block = next(public_blocks, None)
+        if block and block[0] <= match.start():
             continue
         before = text[max(0, match.start() - _MAX_DIGEST_CHARS) : match.start()]
         if _NOT_SECRET_PREFIX.search(before):
@@ -403,19 +457,6 @@ def paths(
 # Argument vectors, where "--password" and its value are separate items.
 
 _FLAG_ALONE = re.compile(rf"(?i){_SECRET_FLAG}")
-
-
-_MYSQL = re.compile(r"(?i)(?:.*[/\\])?(?:mysql|mariadb)\w*(?:\.exe)?")
-_ATTACHED_PASSWORD = re.compile(r"-p(?!\d+:\d).+")
-
-
-def is_mysql(program: str) -> bool:
-    return bool(_MYSQL.fullmatch(program))
-
-
-def is_attached_password(arg: str) -> bool:
-    """True for `-pSECRET`, as the MySQL tools take it."""
-    return bool(_ATTACHED_PASSWORD.fullmatch(arg))
 
 
 def is_secret_flag(arg: str) -> bool:

@@ -40,6 +40,8 @@ nothing.
 ## Limitations
 
 * bash only.
+* `PIPESTATUS` is overwritten, so a prompt that shows the status of every
+  command in a pipeline only sees the last one.
 * It relies on bash history. A command that history leaves out, such as one
   starting with a space under `HISTCONTROL=ignorespace`, is not recorded, and
   repeating the same command under `ignoredups` is not recorded again.

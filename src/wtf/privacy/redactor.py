@@ -166,26 +166,41 @@ class Redactor:
             )
             return f"[REDACTED_{label}]"
 
+        args = [" ".join(split_lines(arg)) for arg in argv]
+        notation_spans = self._notation_spans(args)
         previous = ""
-        # Set once the program is seen; it may follow another, such as sudo.
-        mysql = False
-        argv = list(argv)
-        for i, raw in enumerate(argv):
-            arg = " ".join(split_lines(raw))
+        for arg, spans in zip(args, notation_spans, strict=True):
             user, colon, password = arg.partition(":")
             # A value may itself start with a dash; only another long option may not.
             if detectors.is_secret_flag(previous) and not arg.startswith("--"):
                 redacted.append(replace_secret(detectors.label_for_name(previous), arg))
             elif previous in ("-u", "--user") and password:
                 redacted.append(user + colon + replace_secret("PASSWORD", password))
-            elif argv[max(0, i - 2) : i] == ["sshpass", "-p"]:
-                redacted.append(replace_secret("PASSWORD", arg))
-            elif mysql and detectors.is_attached_password(arg):
-                redacted.append("-p" + replace_secret("PASSWORD", arg[2:]))
             else:
-                result = self.redact(arg)
+                shown = arg
+                for start, end, label in reversed(spans):
+                    shown = shown[:start] + replace_secret(label, arg[start:end]) + shown[end:]
+                result = self.redact(shown)
                 findings.extend(replace(f, field="command") for f in result.findings)
                 redacted.append(result.text)
-            mysql = mysql or detectors.is_mysql(raw)
-            previous = raw
+            previous = arg
         return tuple(redacted), tuple(findings)
+
+    @staticmethod
+    def _notation_spans(args: Sequence[str]) -> list[list[tuple[int, int, str]]]:
+        """Per argument, the secrets only recognisable from the whole command line."""
+        starts = [0]
+        for arg in args:
+            starts.append(starts[-1] + len(arg) + 1)
+        found: list[list[tuple[int, int, str]]] = [[] for _ in args]
+        for span in _resolve(detectors.notations(" ".join(args))):
+            index = bisect.bisect_right(starts, span.start) - 1
+            arg = args[index]
+            start, end = span.start - starts[index], span.end - starts[index]
+            if found[index] and start < found[index][-1][1]:
+                continue  # part of the secret before it
+            # In a single argument, spaces and quotes belong to the secret.
+            if " " not in arg[:start] and arg[end : end + 1] in (" ", "'", '"'):
+                end = len(arg)
+            found[index].append((start, end, span.label))
+        return found

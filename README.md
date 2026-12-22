@@ -7,9 +7,9 @@ with deterministic rules, with an optional local model for unfamiliar ones.
 Proposed fixes are risk-classified, run only with approval, and verified
 against the original failure.
 
-> **Status:** early development, but the full loop works: capture, redact,
-> reduce, diagnose, try an approved fix, verify. See the
-> [roadmap](docs/roadmap.md).
+> **Status:** 0.1.0, alpha. The full loop works: capture, redact, reduce,
+> diagnose, try an approved fix, verify. See the [roadmap](docs/roadmap.md)
+> and [measured accuracy](docs/benchmarks.md).
 
 ## Requirements
 
@@ -25,8 +25,12 @@ git clone https://github.com/Karankp-07/wtf.git
 cd wtf
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e .
+pip install .
 ```
+
+On Debian and Ubuntu, `python3 -m venv` needs the `python3-venv` package. To
+have `wtf` available everywhere, run `pipx install .` in the cloned folder
+instead. A local model is optional; see [local-model.md](docs/local-model.md).
 
 ## Usage
 
@@ -98,7 +102,17 @@ Add `--json` to `run`, `diagnose` or `explain` for machine-readable output.
 | [remediation.md](docs/remediation.md) | Fixes: risk levels, approval, verification |
 | [shell-integration.md](docs/shell-integration.md) | The bash hook that remembers failed commands |
 | [local-model.md](docs/local-model.md) | The optional Ollama model: setup, what it receives, how answers are checked |
+| [threat-model.md](docs/threat-model.md) | What WTF protects against, and what it does not |
+| [benchmarks.md](docs/benchmarks.md) | Measured accuracy, latency and memory, and how to repeat them |
 | [roadmap.md](docs/roadmap.md) | Milestones and their acceptance criteria |
+
+## Accuracy
+
+On labelled cases whose author never saw the rules' patterns, before any tuning
+on them, the right rule came first for 33 of 42 failures it should know, it was
+never wrong when it gave a diagnosis (33 of 33), and 28 of 35 secrets were
+redacted. The cases are synthetic and few. [benchmarks.md](docs/benchmarks.md)
+has the method, all results and what changed since.
 
 ## Development
 

@@ -1,9 +1,8 @@
 """Analysis of a failure: clean, redact, reduce, then diagnose.
 
 Terminal codes are removed before redaction, because one inside a secret would
-hide it. Every later step only sees redacted text. Rules are
-tried before the model, which is asked only when it is enabled and no rule
-matched.
+hide it. Every later step only sees redacted text. Rules are tried before the
+model, which is asked only when it is enabled and no rule matched.
 """
 
 from __future__ import annotations
