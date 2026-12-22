@@ -1,0 +1,1089 @@
+{
+  "_about": "Blind held-out corpus of synthetic terminal failures. rule is the expected top diagnosis id, or null when none of the known diagnoses explains the failure. mentions is text a correct diagnosis has to name. root_cause is the output line that best states the cause. Written without knowledge of how the tool matches.",
+  "cases": [
+    {
+      "id": "flask_dev_server_port",
+      "family": "python",
+      "rule": "process.address_in_use",
+      "mentions": "5000",
+      "root_cause": "Port 5000 is in use by another program. Either identify and stop that program, or start the server with a different port.",
+      "output": [
+        " * Serving Flask app 'pantry'",
+        " * Debug mode: on",
+        "Address already in use",
+        "Port 5000 is in use by another program. Either identify and stop that program, or start the server with a different port.",
+        "On macOS, try disabling the 'AirPlay Receiver' service from System Preferences -> Sharing."
+      ]
+    },
+    {
+      "id": "redis_server_socket",
+      "family": "process",
+      "rule": "process.address_in_use",
+      "mentions": "6379",
+      "root_cause": "71233:M 18 Apr 2024 10:02:17.341 # Warning: Could not create server TCP listening socket *:6379: bind: Address already in use",
+      "output": [
+        "71233:C 18 Apr 2024 10:02:17.340 # oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo",
+        "71233:C 18 Apr 2024 10:02:17.340 # Redis version=7.0.15, bits=64, commit=00000000, modified=0, pid=71233, just started",
+        "71233:C 18 Apr 2024 10:02:17.340 # Warning: no config file specified, using the default config. In order to specify a config file use redis-server /path/to/redis.conf",
+        "71233:M 18 Apr 2024 10:02:17.341 * monotonic clock: POSIX clock_gettime",
+        "71233:M 18 Apr 2024 10:02:17.341 # Warning: Could not create server TCP listening socket *:6379: bind: Address already in use",
+        "71233:M 18 Apr 2024 10:02:17.341 # Failed listening on port 6379 (TCP), aborting."
+      ]
+    },
+    {
+      "id": "kestrel_bind",
+      "family": "process",
+      "rule": "process.address_in_use",
+      "mentions": "5080",
+      "root_cause": "      System.IO.IOException: Failed to bind to address http://127.0.0.1:5080: address already in use.",
+      "output": [
+        "Building...",
+        "fail: Microsoft.Extensions.Hosting.Internal.Host[11]",
+        "      Hosting failed to start",
+        "      System.IO.IOException: Failed to bind to address http://127.0.0.1:5080: address already in use.",
+        "       ---> Microsoft.AspNetCore.Connections.AddressInUseException: Only one usage of each socket address (protocol/network address/port) is normally permitted.",
+        "       ---> System.Net.Sockets.SocketException (10048): Only one usage of each socket address (protocol/network address/port) is normally permitted.",
+        "         at System.Net.Sockets.Socket.DoBind(EndPoint endPointSnapshot, SocketAddress socketAddress)",
+        "         at System.Net.Sockets.Socket.Bind(EndPoint localEP)",
+        "         at Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportOptions.CreateDefaultBoundListenSocket(EndPoint endpoint)"
+      ]
+    },
+    {
+      "id": "phoenix_ranch_eaddrinuse",
+      "family": "process",
+      "rule": "process.address_in_use",
+      "mentions": "4000",
+      "root_cause": "[error] Failed to start Ranch listener TrellisWeb.Endpoint.HTTP in :ranch_tcp:listen([cacerts: :..., key: :..., cert: :..., ip: {127, 0, 0, 1}, port: 4000]) for reason :eaddrinuse (address already in use)",
+      "output": [
+        "Compiling 3 files (.ex)",
+        "Generated trellis app",
+        "[info] Running TrellisWeb.Endpoint with cowboy 2.10.0 at 127.0.0.1:4000 (http)",
+        "[error] Failed to start Ranch listener TrellisWeb.Endpoint.HTTP in :ranch_tcp:listen([cacerts: :..., key: :..., cert: :..., ip: {127, 0, 0, 1}, port: 4000]) for reason :eaddrinuse (address already in use)",
+        "",
+        "** (Mix) Could not start application trellis: Trellis.Application.start(:normal, []) returned an error: shutdown: failed to start child: TrellisWeb.Endpoint"
+      ]
+    },
+    {
+      "id": "env_shebang_node",
+      "family": "shell",
+      "rule": "shell.command_not_found",
+      "mentions": "node",
+      "root_cause": "/usr/bin/env: ‘node’: No such file or directory",
+      "output": [
+        "$ ./bin/generate-icons",
+        "/usr/bin/env: ‘node’: No such file or directory"
+      ]
+    },
+    {
+      "id": "powershell5_kubectl",
+      "family": "shell",
+      "rule": "shell.command_not_found",
+      "mentions": "kubectl",
+      "root_cause": "kubectl : The term 'kubectl' is not recognized as the name of a cmdlet, function, script file, or operable program. Check ",
+      "output": [
+        "kubectl : The term 'kubectl' is not recognized as the name of a cmdlet, function, script file, or operable program. Check ",
+        "the spelling of the name, or if a path was included, verify that the path is correct and try again.",
+        "At line:1 char:1",
+        "+ kubectl config current-context",
+        "+ ~~~~~~~",
+        "    + CategoryInfo          : ObjectNotFound: (kubectl:String) [], CommandNotFoundException",
+        "    + FullyQualifiedErrorId : CommandNotFoundException",
+        " "
+      ]
+    },
+    {
+      "id": "ubuntu_suggests_package",
+      "family": "shell",
+      "rule": "shell.command_not_found",
+      "mentions": "tree",
+      "root_cause": "Command 'tree' not found, but can be installed with:",
+      "output": [
+        "nils@web01:~/reports$ tree -L 2",
+        "",
+        "Command 'tree' not found, but can be installed with:",
+        "",
+        "sudo apt install tree",
+        ""
+      ]
+    },
+    {
+      "id": "actions_poetry",
+      "family": "shell",
+      "rule": "shell.command_not_found",
+      "mentions": "poetry",
+      "root_cause": "/home/runner/work/_temp/13c82e37-815f-47c1-ae0e-74ec2448f40d.sh: line 1: poetry: command not found",
+      "output": [
+        "Run poetry install --no-interaction --with dev",
+        "  poetry install --no-interaction --with dev",
+        "  shell: /usr/bin/bash -e {0}",
+        "  env:",
+        "    pythonLocation: /opt/hostedtoolcache/Python/3.12.4/x64",
+        "    LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.4/x64/lib",
+        "/home/runner/work/_temp/13c82e37-815f-47c1-ae0e-74ec2448f40d.sh: line 1: poetry: command not found",
+        "Error: Process completed with exit code 127."
+      ]
+    },
+    {
+      "id": "cargo_target_owned_by_root",
+      "family": "rust",
+      "rule": "filesystem.permission_denied",
+      "mentions": "/home/anouk/wave/target/debug/.cargo-lock",
+      "root_cause": "  Permission denied (os error 13)",
+      "output": [
+        "$ cargo build",
+        "error: failed to open: /home/anouk/wave/target/debug/.cargo-lock",
+        "",
+        "Caused by:",
+        "  Permission denied (os error 13)"
+      ]
+    },
+    {
+      "id": "java_access_denied",
+      "family": "process",
+      "rule": "filesystem.permission_denied",
+      "mentions": "/var/lib/roster/export.csv",
+      "root_cause": "Caused by: java.nio.file.AccessDeniedException: /var/lib/roster/export.csv",
+      "output": [
+        "Exception in thread \"main\" java.io.UncheckedIOException: export failed",
+        "\tat test.example.roster.Exporter.write(Exporter.java:61)",
+        "\tat test.example.roster.Main.main(Main.java:24)",
+        "Caused by: java.nio.file.AccessDeniedException: /var/lib/roster/export.csv",
+        "\tat java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:90)",
+        "\tat java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)",
+        "\tat java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)",
+        "\tat java.base/sun.nio.fs.UnixFileSystemProvider.newByteChannel(UnixFileSystemProvider.java:218)",
+        "\tat java.base/java.nio.file.Files.newByteChannel(Files.java:380)",
+        "\tat java.base/java.nio.file.Files.newOutputStream(Files.java:228)",
+        "\tat test.example.roster.Exporter.write(Exporter.java:57)",
+        "\t... 1 more"
+      ]
+    },
+    {
+      "id": "apt_lock_not_root",
+      "family": "filesystem",
+      "rule": "filesystem.permission_denied",
+      "mentions": "/var/lib/dpkg/lock-frontend",
+      "root_cause": "E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)",
+      "output": [
+        "$ apt install ripgrep",
+        "E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)",
+        "E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?"
+      ]
+    },
+    {
+      "id": "pip_system_site_packages",
+      "family": "pip",
+      "rule": "filesystem.permission_denied",
+      "mentions": "/usr/local/lib/python3.8/dist-packages/markdown",
+      "root_cause": "ERROR: Could not install packages due to an OSError: [Errno 13] Permission denied: '/usr/local/lib/python3.8/dist-packages/markdown'",
+      "output": [
+        "Collecting markdown",
+        "  Downloading Markdown-3.4.4-py3-none-any.whl (94 kB)",
+        "     |████████████████████████████████| 94 kB 1.9 MB/s ",
+        "Installing collected packages: markdown",
+        "ERROR: Could not install packages due to an OSError: [Errno 13] Permission denied: '/usr/local/lib/python3.8/dist-packages/markdown'",
+        "Consider using the `--user` option or check the permissions.",
+        ""
+      ]
+    },
+    {
+      "id": "git17_losing_history",
+      "family": "git",
+      "rule": "git.non_fast_forward",
+      "mentions": "master",
+      "root_cause": " ! [rejected]        master -> master (non-fast-forward)",
+      "output": [
+        "To git@git.example.com:firmware/bootstub.git",
+        " ! [rejected]        master -> master (non-fast-forward)",
+        "error: failed to push some refs to 'git@git.example.com:firmware/bootstub.git'",
+        "To prevent you from losing history, non-fast-forward updates were rejected",
+        "Merge the remote changes (e.g. 'git pull') before pushing again.  See the",
+        "'Note about fast-forwards' section of 'git push --help' for details."
+      ]
+    },
+    {
+      "id": "git_push_porcelain",
+      "family": "git",
+      "rule": "git.non_fast_forward",
+      "mentions": "trunk",
+      "root_cause": "!\trefs/heads/trunk:refs/heads/trunk\t[rejected] (fetch first)",
+      "output": [
+        "$ git push --porcelain origin trunk",
+        "To https://git.example.com/tools/lint-rules.git",
+        "!\trefs/heads/trunk:refs/heads/trunk\t[rejected] (fetch first)",
+        "Done",
+        "error: failed to push some refs to 'https://git.example.com/tools/lint-rules.git'"
+      ]
+    },
+    {
+      "id": "git_subtree_pages",
+      "family": "git",
+      "rule": "git.non_fast_forward",
+      "mentions": "gh-pages",
+      "root_cause": " ! [rejected]        a5c9777ea68da88a86afaf0071735a7523ced7b9 -> gh-pages (non-fast-forward)",
+      "output": [
+        "$ git subtree push --prefix site/public origin gh-pages",
+        "git push using:  origin gh-pages",
+        "To github.com:acme-labs/fieldnotes.git",
+        " ! [rejected]        a5c9777ea68da88a86afaf0071735a7523ced7b9 -> gh-pages (non-fast-forward)",
+        "error: failed to push some refs to 'github.com:acme-labs/fieldnotes.git'",
+        "hint: Updates were rejected because a pushed branch tip is behind its remote",
+        "hint: counterpart. Check out this branch and integrate the remote changes",
+        "hint: (e.g. 'git pull ...') before pushing again.",
+        "hint: See the 'Note about fast-forwards' in 'git push --help' for details."
+      ]
+    },
+    {
+      "id": "jupyter_seaborn",
+      "family": "python",
+      "rule": "python.module_missing",
+      "mentions": "seaborn",
+      "root_cause": "ModuleNotFoundError: No module named 'seaborn'",
+      "output": [
+        "---------------------------------------------------------------------------",
+        "ModuleNotFoundError                       Traceback (most recent call last)",
+        "Cell In[3], line 4",
+        "      2 import pandas as pd",
+        "      3 import matplotlib.pyplot as plt",
+        "----> 4 import seaborn as sns",
+        "      6 df = pd.read_parquet(\"trips.parquet\")",
+        "      7 sns.histplot(df, x=\"minutes\")",
+        "",
+        "ModuleNotFoundError: No module named 'seaborn'"
+      ]
+    },
+    {
+      "id": "lambda_import_module_error",
+      "family": "python",
+      "rule": "python.module_missing",
+      "mentions": "pydantic_core._pydantic_core",
+      "root_cause": "[ERROR] Runtime.ImportModuleError: Unable to import module 'handler': No module named 'pydantic_core._pydantic_core'",
+      "output": [
+        "START RequestId: 95de68e0-57e7-4e34-a025-dc26da7554fe Version: $LATEST",
+        "[ERROR] Runtime.ImportModuleError: Unable to import module 'handler': No module named 'pydantic_core._pydantic_core'",
+        "Traceback (most recent call last):",
+        "END RequestId: 28641b3b-a9f7-4916-a0d3-a3e27dfd9965",
+        "REPORT RequestId: 6b70c3b9-57d5-4563-a3a3-c37b1fcfb832\tDuration: 2.11 ms\tBilled Duration: 3 ms\tMemory Size: 256 MB\tMax Memory Used: 41 MB\tInit Duration: 388.20 ms"
+      ]
+    },
+    {
+      "id": "flask_cli_import",
+      "family": "python",
+      "rule": "python.module_missing",
+      "mentions": "flask_migrate",
+      "root_cause": "ModuleNotFoundError: No module named 'flask_migrate'",
+      "output": [
+        "$ flask --app wsgi db upgrade",
+        "Usage: flask [OPTIONS] COMMAND [ARGS]...",
+        "Try 'flask --help' for help.",
+        "",
+        "Error: While importing 'wsgi', an ImportError was raised:",
+        "",
+        "Traceback (most recent call last):",
+        "  File \"/srv/clinic/venv/lib/python3.10/site-packages/flask/cli.py\", line 247, in locate_app",
+        "    __import__(module_name)",
+        "  File \"/srv/clinic/wsgi.py\", line 1, in <module>",
+        "    from clinic import create_app",
+        "  File \"/srv/clinic/clinic/__init__.py\", line 5, in <module>",
+        "    from flask_migrate import Migrate",
+        "ModuleNotFoundError: No module named 'flask_migrate'"
+      ]
+    },
+    {
+      "id": "windows_dash_m_virtualenv",
+      "family": "python",
+      "rule": "python.module_missing",
+      "mentions": "virtualenv",
+      "root_cause": "C:\\Python311\\python.exe: No module named virtualenv",
+      "output": [
+        "C:\\work\\beacon>python -m virtualenv .venv",
+        "C:\\Python311\\python.exe: No module named virtualenv"
+      ]
+    },
+    {
+      "id": "macos_wchar",
+      "family": "compiler",
+      "rule": "compiler.missing_header",
+      "mentions": "wchar.h",
+      "root_cause": "/Library/Developer/CommandLineTools/usr/include/c++/v1/cwchar:119:15: fatal error: 'wchar.h' file not found",
+      "output": [
+        "In file included from src/glyph.cc:3:",
+        "In file included from /Library/Developer/CommandLineTools/usr/include/c++/v1/string:504:",
+        "In file included from /Library/Developer/CommandLineTools/usr/include/c++/v1/string_view:175:",
+        "In file included from /Library/Developer/CommandLineTools/usr/include/c++/v1/__string:57:",
+        "/Library/Developer/CommandLineTools/usr/include/c++/v1/cwchar:119:15: fatal error: 'wchar.h' file not found",
+        "#include_next <wchar.h>",
+        "              ^~~~~~~~~",
+        "1 error generated.",
+        "error: command 'clang' failed with exit status 1"
+      ]
+    },
+    {
+      "id": "arduino_ssd1306",
+      "family": "compiler",
+      "rule": "compiler.missing_header",
+      "mentions": "Adafruit_SSD1306.h",
+      "root_cause": "greenhouse:3:10: fatal error: Adafruit_SSD1306.h: No such file or directory",
+      "output": [
+        "Arduino: 1.8.19 (Linux), Board: \"Arduino Uno\"",
+        "",
+        "greenhouse:3:10: fatal error: Adafruit_SSD1306.h: No such file or directory",
+        " #include <Adafruit_SSD1306.h>",
+        "          ^~~~~~~~~~~~~~~~~~~~",
+        "compilation terminated.",
+        "exit status 1",
+        "Adafruit_SSD1306.h: No such file or directory",
+        "",
+        "This report would have more information with",
+        "\"Show verbose output during compilation\"",
+        "option enabled in File -> Preferences."
+      ]
+    },
+    {
+      "id": "cgo_glew",
+      "family": "compiler",
+      "rule": "compiler.missing_header",
+      "mentions": "GL/glew.h",
+      "root_cause": "internal/render/gl.go:6:11: fatal error: GL/glew.h: No such file or directory",
+      "output": [
+        "go: downloading github.com/go-gl/mathgl v1.1.0",
+        "# example.com/contour/internal/render",
+        "internal/render/gl.go:6:11: fatal error: GL/glew.h: No such file or directory",
+        "    6 | // #include <GL/glew.h>",
+        "      |           ^~~~~~~~~~~",
+        "compilation terminated."
+      ]
+    },
+    {
+      "id": "bindgen_avcodec",
+      "family": "rust",
+      "rule": "compiler.missing_header",
+      "mentions": "libavcodec/avcodec.h",
+      "root_cause": "  wrapper.h:1:10: fatal error: 'libavcodec/avcodec.h' file not found",
+      "output": [
+        "   Compiling clang-sys v1.8.1",
+        "   Compiling bindgen v0.69.4",
+        "   Compiling reel-sys v0.1.3 (/home/tove/reel/reel-sys)",
+        "error: failed to run custom build command for `reel-sys v0.1.3 (/home/tove/reel/reel-sys)`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `/home/tove/reel/target/debug/build/reel-sys-dac411afae53f88d/build-script-build` (exit status: 101)",
+        "  --- stdout",
+        "  cargo:rerun-if-changed=wrapper.h",
+        "",
+        "  --- stderr",
+        "  wrapper.h:1:10: fatal error: 'libavcodec/avcodec.h' file not found",
+        "  thread 'main' panicked at reel-sys/build.rs:14:10:",
+        "  unable to generate bindings: ClangDiagnostic(\"wrapper.h:1:10: fatal error: 'libavcodec/avcodec.h' file not found\\n\")",
+        "  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+      ]
+    },
+    {
+      "id": "mold_undefined_long",
+      "family": "linker",
+      "rule": "linker.undefined_reference",
+      "mentions": "spool_flush",
+      "root_cause": "mold: error: undefined symbol: spool_flush",
+      "output": [
+        "[6/46] Building CXX object spooler/CMakeFiles/spooler.dir/beacon.cpp.o",
+        "[7/46] Building CXX object spooler/CMakeFiles/spooler.dir/bitset.cpp.o",
+        "[8/46] Building CXX object spooler/CMakeFiles/spooler.dir/bounds.cpp.o",
+        "[9/46] Building CXX object spooler/CMakeFiles/spooler.dir/buffer_pool.cpp.o",
+        "[10/46] Building CXX object spooler/CMakeFiles/spooler.dir/camera.cpp.o",
+        "[11/46] Building CXX object spooler/CMakeFiles/spooler.dir/checksum.cpp.o",
+        "[12/46] Building CXX object spooler/CMakeFiles/spooler.dir/clock.cpp.o",
+        "[13/46] Building CXX object spooler/CMakeFiles/spooler.dir/codec.cpp.o",
+        "[14/46] Building CXX object spooler/CMakeFiles/spooler.dir/collision.cpp.o",
+        "[15/46] Building CXX object spooler/CMakeFiles/spooler.dir/command.cpp.o",
+        "[16/46] Building CXX object spooler/CMakeFiles/spooler.dir/config.cpp.o",
+        "[17/46] Building CXX object spooler/CMakeFiles/spooler.dir/crc.cpp.o",
+        "[18/46] Building CXX object spooler/CMakeFiles/spooler.dir/cursor.cpp.o",
+        "[19/46] Building CXX object spooler/CMakeFiles/spooler.dir/dispatch.cpp.o",
+        "[20/46] Building CXX object spooler/CMakeFiles/spooler.dir/drone_state.cpp.o",
+        "[21/46] Building CXX object spooler/CMakeFiles/spooler.dir/encoder.cpp.o",
+        "[22/46] Building CXX object spooler/CMakeFiles/spooler.dir/event_loop.cpp.o",
+        "[23/46] Building CXX object spooler/CMakeFiles/spooler.dir/fault.cpp.o",
+        "[24/46] Building CXX object spooler/CMakeFiles/spooler.dir/flight_plan.cpp.o",
+        "[25/46] Building CXX object spooler/CMakeFiles/spooler.dir/frame.cpp.o",
+        "[26/46] Building CXX object spooler/CMakeFiles/spooler.dir/geofence.cpp.o",
+        "[27/46] Building CXX object spooler/CMakeFiles/spooler.dir/gps.cpp.o",
+        "[28/46] Building CXX object spooler/CMakeFiles/spooler.dir/heading.cpp.o",
+        "[29/46] Building CXX object spooler/CMakeFiles/spooler.dir/histogram.cpp.o",
+        "[30/46] Building CXX object spooler/CMakeFiles/spooler.dir/imu.cpp.o",
+        "[31/46] Building CXX object spooler/CMakeFiles/spooler.dir/interp.cpp.o",
+        "[32/46] Building CXX object spooler/CMakeFiles/spooler.dir/io_uring.cpp.o",
+        "[33/46] Building CXX object spooler/CMakeFiles/spooler.dir/joystick.cpp.o",
+        "[34/46] Building CXX object spooler/CMakeFiles/spooler.dir/kinematics.cpp.o",
+        "[35/46] Building CXX object spooler/CMakeFiles/spooler.dir/latch.cpp.o",
+        "[36/46] Building CXX object spooler/CMakeFiles/spooler.dir/logger.cpp.o",
+        "[37/46] Building CXX object spooler/CMakeFiles/spooler.dir/magnetometer.cpp.o",
+        "[38/46] Building CXX object spooler/CMakeFiles/spooler.dir/mailbox.cpp.o",
+        "[39/46] Building CXX object spooler/CMakeFiles/spooler.dir/matrix.cpp.o",
+        "[40/46] Building CXX object spooler/CMakeFiles/spooler.dir/metrics.cpp.o",
+        "[41/46] Building CXX object spooler/CMakeFiles/spooler.dir/mixer.cpp.o",
+        "[42/46] Building CXX object spooler/CMakeFiles/spooler.dir/motor.cpp.o",
+        "[43/46] Building CXX object spooler/CMakeFiles/spooler.dir/packet.cpp.o",
+        "[44/46] Building CXX object spooler/CMakeFiles/spooler.dir/pid.cpp.o",
+        "[45/46] Building CXX object spooler/CMakeFiles/spooler.dir/planner.cpp.o",
+        "[46/46] Linking CXX executable spooler/spoolerd",
+        "FAILED: spooler/spoolerd ",
+        ": && /usr/bin/c++ -O2 -g -fuse-ld=mold spooler/CMakeFiles/spooler.dir/main.cpp.o -o spooler/spoolerd  spooler/libspooler.a  -lpthread && :",
+        "mold: error: undefined symbol: spool_flush",
+        ">>> referenced by main.cpp",
+        ">>>               spooler/CMakeFiles/spooler.dir/main.cpp.o:(main)",
+        "collect2: error: ld returned 1 exit status",
+        "ninja: build stopped: subcommand failed."
+      ]
+    },
+    {
+      "id": "gfortran_blas",
+      "family": "linker",
+      "rule": "linker.undefined_reference",
+      "mentions": "dgemm_",
+      "root_cause": "assemble.f90:(.text+0x2f1): undefined reference to `dgemm_'",
+      "output": [
+        "gfortran -O2 -o heatplate heatplate.o assemble.o",
+        "/usr/bin/ld: assemble.o: in function `assemble_block_':",
+        "assemble.f90:(.text+0x2f1): undefined reference to `dgemm_'",
+        "collect2: error: ld returned 1 exit status",
+        "make: *** [makefile:17: heatplate] Error 1"
+      ]
+    },
+    {
+      "id": "dso_missing_pthread",
+      "family": "linker",
+      "rule": "linker.undefined_reference",
+      "mentions": "pthread_create",
+      "root_cause": "/usr/bin/ld: pool.o: undefined reference to symbol 'pthread_create@@GLIBC_2.2.5'",
+      "output": [
+        "gcc -o fanout fanout.o pool.o -lzmq",
+        "/usr/bin/ld: pool.o: undefined reference to symbol 'pthread_create@@GLIBC_2.2.5'",
+        "//lib/x86_64-linux-gnu/libpthread.so.0: error adding symbols: DSO missing from command line",
+        "collect2: error: ld returned 1 exit status"
+      ]
+    },
+    {
+      "id": "mingw_winmain",
+      "family": "linker",
+      "rule": "linker.undefined_reference",
+      "mentions": "WinMain",
+      "root_cause": "C:/M/B/src/mingw-w64/mingw-w64-crt/crt/crtexewin.c:62: undefined reference to `WinMain'",
+      "output": [
+        "C:/msys64/mingw64/bin/../lib/gcc/x86_64-w64-mingw32/12.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: C:/msys64/mingw64/bin/../lib/gcc/x86_64-w64-mingw32/12.2.0/../../../../lib/libmingw32.a(lib64_libmingw32_a-crtexewin.o): in function `main':",
+        "C:/M/B/src/mingw-w64/mingw-w64-crt/crt/crtexewin.c:62: undefined reference to `WinMain'",
+        "collect2.exe: error: ld returned 1 exit status"
+      ]
+    },
+    {
+      "id": "old_macos_not_found_for",
+      "family": "linker",
+      "rule": "linker.missing_library",
+      "mentions": "gsl",
+      "root_cause": "ld: library not found for -lgsl",
+      "output": [
+        "g++ -o orbitfit main.o fit.o -lgsl -lgslcblas",
+        "ld: library not found for -lgsl",
+        "clang: error: linker command failed with exit code 1 (use -v to see invocation)",
+        "make: *** [orbitfit] Error 1"
+      ]
+    },
+    {
+      "id": "mold_library_not_found",
+      "family": "linker",
+      "rule": "linker.missing_library",
+      "mentions": "gtest",
+      "root_cause": "mold: fatal: library not found: gtest",
+      "output": [
+        "[17/18] Building CXX object tests/CMakeFiles/unit.dir/test_ring.cpp.o",
+        "[18/18] Linking CXX executable tests/unit",
+        "FAILED: tests/unit ",
+        ": && /usr/bin/clang++ -g -fuse-ld=mold tests/CMakeFiles/unit.dir/test_ring.cpp.o -o tests/unit  -lgtest  -lgtest_main && :",
+        "mold: fatal: library not found: gtest",
+        "clang++: error: linker command failed with exit code 1 (use -v to see invocation)",
+        "ninja: build stopped: subcommand failed."
+      ]
+    },
+    {
+      "id": "mingw_sdl2",
+      "family": "linker",
+      "rule": "linker.missing_library",
+      "mentions": "SDL2main",
+      "root_cause": "C:/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/13.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: cannot find -lSDL2main: No such file or directory",
+      "output": [
+        "mingw32-make: Entering directory 'C:/src/lander'",
+        "g++ build/main.o build/ship.o -o lander.exe -lmingw32 -lSDL2main -lSDL2",
+        "C:/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/13.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: cannot find -lSDL2main: No such file or directory",
+        "C:/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/13.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: cannot find -lSDL2: No such file or directory",
+        "collect2.exe: error: ld returned 1 exit status",
+        "mingw32-make: *** [Makefile:12: lander.exe] Error 1"
+      ]
+    },
+    {
+      "id": "msvc_lnk1104_opencv",
+      "family": "linker",
+      "rule": "linker.missing_library",
+      "mentions": "opencv_world480.lib",
+      "root_cause": "1>LINK : fatal error LNK1104: cannot open file 'opencv_world480.lib'",
+      "output": [
+        "Build started...",
+        "1>------ Build started: Project: platescan, Configuration: Release x64 ------",
+        "1>main.cpp",
+        "1>detector.cpp",
+        "1>LINK : fatal error LNK1104: cannot open file 'opencv_world480.lib'",
+        "1>Done building project \"platescan.vcxproj\" -- FAILED.",
+        "========== Build: 0 succeeded, 1 failed, 0 up-to-date, 0 skipped =========="
+      ]
+    },
+    {
+      "id": "podman_make_dist",
+      "family": "docker",
+      "rule": "docker.build_step_failed",
+      "mentions": "make dist",
+      "root_cause": "Error: building at STEP \"RUN make dist\": while running runtime: exit status 2",
+      "output": [
+        "STEP 1/5: FROM registry.fedoraproject.org/fedora:39",
+        "STEP 2/5: RUN dnf install -y make gcc",
+        "--> Using cache 212e53972cd1700064e13091f7e39e489383feba1d83a78662489564dfe35a41",
+        "--> fed4661c6d5f",
+        "STEP 3/5: COPY . /src",
+        "--> 7dabc0a704ee",
+        "STEP 4/5: WORKDIR /src",
+        "--> f0de3c0b301b",
+        "STEP 5/5: RUN make dist",
+        "make: *** No rule to make target 'dist'.  Stop.",
+        "Error: building at STEP \"RUN make dist\": while running runtime: exit status 2"
+      ]
+    },
+    {
+      "id": "compose_v1_composer",
+      "family": "docker",
+      "rule": "docker.build_step_failed",
+      "mentions": "composer install",
+      "root_cause": "ERROR: Service 'api' failed to build: The command '/bin/sh -c composer install --no-dev' returned a non-zero code: 2",
+      "output": [
+        "Building api",
+        "Step 1/7 : FROM php:8.1-cli",
+        " ---> 9a5f9fabc41b",
+        "Step 2/7 : COPY --from=composer:2 /usr/bin/composer /usr/bin/composer",
+        " ---> Using cache",
+        " ---> 8c5ffcf4d348",
+        "Step 3/7 : COPY composer.json composer.lock ./",
+        " ---> 26ca993e2284",
+        "Step 4/7 : RUN composer install --no-dev",
+        " ---> Running in 5a288e53c0e7",
+        "Installing dependencies from lock file",
+        "Verifying lock file contents can be installed on current platform.",
+        "Your lock file does not contain a compatible set of packages. Please run composer update.",
+        "",
+        "  Problem 1",
+        "    - Root composer.json requires PHP extension ext-intl * but it is missing from your system. Install or enable PHP's intl extension.",
+        "",
+        "ERROR: Service 'api' failed to build: The command '/bin/sh -c composer install --no-dev' returned a non-zero code: 2"
+      ]
+    },
+    {
+      "id": "windows_container_nuget",
+      "family": "docker",
+      "rule": "docker.build_step_failed",
+      "mentions": "dotnet publish",
+      "root_cause": "The command 'cmd /S /C dotnet publish -c Release -o C:\\out' returned a non-zero code: 1",
+      "output": [
+        "Step 6/9 : RUN dotnet publish -c Release -o C:\\out",
+        " ---> Running in 9b3dfa41c63e",
+        "  Determining projects to restore...",
+        "  All projects are up-to-date for restore.",
+        "C:\\src\\Roster.Api\\ShiftController.cs(31,20): error CS1061: 'Shift' does not contain a definition for 'Ends' and no accessible extension method 'Ends' accepting a first argument of type 'Shift' could be found (are you missing a using directive or an assembly reference?) [C:\\src\\Roster.Api\\Roster.Api.csproj]",
+        "The command 'cmd /S /C dotnet publish -c Release -o C:\\out' returned a non-zero code: 1"
+      ]
+    },
+    {
+      "id": "buildx_exec_format_long",
+      "family": "docker",
+      "rule": "docker.build_step_failed",
+      "mentions": "adduser",
+      "root_cause": "#9 0.071 exec /bin/sh: exec format error",
+      "output": [
+        "$ docker buildx build --platform linux/amd64,linux/arm64 -t registry.example.com/kiosk:0.8 --push .",
+        "#0 building with \"multi\" instance using docker-container driver",
+        "",
+        "#1 [internal] booting buildkit",
+        "#1 pulling image moby/buildkit:buildx-stable-1",
+        "#1 pulling image moby/buildkit:buildx-stable-1 4.8s done",
+        "#1 creating container buildx_buildkit_multi0",
+        "#1 creating container buildx_buildkit_multi0 0.7s done",
+        "#1 DONE 5.5s",
+        "",
+        "#2 [internal] load build definition from Dockerfile",
+        "#2 transferring dockerfile: 233B done",
+        "#2 DONE 0.0s",
+        "",
+        "#3 [linux/arm64 internal] load metadata for docker.io/library/alpine:3.19",
+        "#3 DONE 1.6s",
+        "",
+        "#4 [linux/amd64 internal] load metadata for docker.io/library/alpine:3.19",
+        "#4 DONE 1.6s",
+        "",
+        "#5 [internal] load .dockerignore",
+        "#5 transferring context: 2B done",
+        "#5 DONE 0.0s",
+        "",
+        "#6 [linux/amd64 1/3] FROM docker.io/library/alpine:3.19@sha256:f6fe0a379fd441cb0691a5096759d2d7cd20295b447ac9e222390c21e12edfb3",
+        "#6 resolve docker.io/library/alpine:3.19@sha256:ea84196b645bb0d85116c6b848f2bfd6e7d24e416839712df525d8dd7b1e20a4 done",
+        "#6 sha256:dce4d7c3a96a8e1fc3c36c693ed14adc1816ee3f94423b234030a87f96d4c1b4 3.41MB / 3.41MB 0.4s done",
+        "#6 extracting sha256:a2bbc7f4b95fe999ed81113fccda960d760c69d253c084baa499cb410da64d11 0.1s done",
+        "#6 DONE 0.6s",
+        "",
+        "#7 [linux/arm64 1/3] FROM docker.io/library/alpine:3.19@sha256:c0cb5439a4cbd6e6bd808c7af66a25f166bf3d69cefd1b0482d49c10f6fb7174",
+        "#7 resolve docker.io/library/alpine:3.19@sha256:2e74ee12b3b014047b1a76495e8614e495d504f0f73f3befaaf31532660197e3 done",
+        "#7 sha256:8f9d183c8208d5d19db7b694a29c48ce473da744c80c0d2c06cc8e084d76c47d 3.36MB / 3.36MB 0.5s done",
+        "#7 extracting sha256:1915a95040773c76187314bc30b191b6614706284f33527af96fb7c5d5280be7 0.1s done",
+        "#7 DONE 0.7s",
+        "",
+        "#8 [linux/amd64 2/3] RUN adduser -D -u 10001 kiosk",
+        "#8 DONE 0.2s",
+        "",
+        "#9 [linux/arm64 2/3] RUN adduser -D -u 10001 kiosk",
+        "#9 0.071 exec /bin/sh: exec format error",
+        "#9 ERROR: process \"/bin/sh -c adduser -D -u 10001 kiosk\" did not complete successfully: exit code: 255",
+        "------",
+        " > [linux/arm64 2/3] RUN adduser -D -u 10001 kiosk:",
+        "0.071 exec /bin/sh: exec format error",
+        "------",
+        "Dockerfile:2",
+        "--------------------",
+        "   1 |     FROM alpine:3.19",
+        "   2 | >>> RUN adduser -D -u 10001 kiosk",
+        "   3 |     COPY kiosk /usr/local/bin/kiosk",
+        "--------------------",
+        "ERROR: failed to solve: process \"/bin/sh -c adduser -D -u 10001 kiosk\" did not complete successfully: exit code: 255"
+      ]
+    },
+    {
+      "id": "npm7_angular_typescript",
+      "family": "npm",
+      "rule": "npm.package_resolution",
+      "mentions": "typescript",
+      "root_cause": "npm ERR! peer typescript@\">=4.8.2 <5.0\" from @angular-devkit/build-angular@15.2.0",
+      "output": [
+        "npm ERR! code ERESOLVE",
+        "npm ERR! ERESOLVE could not resolve",
+        "npm ERR! ",
+        "npm ERR! While resolving: @angular-devkit/build-angular@15.2.0",
+        "npm ERR! Found: typescript@5.2.2",
+        "npm ERR! node_modules/typescript",
+        "npm ERR!   dev typescript@\"~5.2.0\" from the root project",
+        "npm ERR! ",
+        "npm ERR! Could not resolve dependency:",
+        "npm ERR! peer typescript@\">=4.8.2 <5.0\" from @angular-devkit/build-angular@15.2.0",
+        "npm ERR! node_modules/@angular-devkit/build-angular",
+        "npm ERR!   dev @angular-devkit/build-angular@\"^15.2.0\" from the root project",
+        "npm ERR! ",
+        "npm ERR! Fix the upstream dependency conflict, or retry",
+        "npm ERR! this command with --force, or --legacy-peer-deps",
+        "npm ERR! to accept an incorrect (and potentially broken) dependency resolution."
+      ]
+    },
+    {
+      "id": "yarn1_no_versions",
+      "family": "npm",
+      "rule": "npm.package_resolution",
+      "mentions": "chart-kit",
+      "root_cause": "error Couldn't find any versions for \"chart-kit\" that matches \"^9.0.0\"",
+      "output": [
+        "yarn install v1.22.19",
+        "[1/4] Resolving packages...",
+        "error Couldn't find any versions for \"chart-kit\" that matches \"^9.0.0\"",
+        "info Visit https://yarnpkg.com/en/docs/cli/install for documentation about this command."
+      ]
+    },
+    {
+      "id": "npx_etarget",
+      "family": "npm",
+      "rule": "npm.package_resolution",
+      "mentions": "create-vite",
+      "root_cause": "npm error notarget No matching version found for create-vite@99.",
+      "output": [
+        "$ npx --yes create-vite@99 kiosk-ui",
+        "npm error code ETARGET",
+        "npm error notarget No matching version found for create-vite@99.",
+        "npm error notarget In most cases you or one of your dependencies are requesting",
+        "npm error notarget a package version that doesn't exist.",
+        "npm error A complete log of this run can be found in: /Users/lena/.npm/_logs/2025-01-20T16_44_09_215Z-debug-0.log"
+      ]
+    },
+    {
+      "id": "bun_no_version_matching",
+      "family": "npm",
+      "rule": "npm.package_resolution",
+      "mentions": "zod",
+      "root_cause": "error: No version matching \"^8.1.0\" found for specifier \"zod\" (but package exists)",
+      "output": [
+        "bun install v1.1.17 (bb66bba6)",
+        "error: No version matching \"^8.1.0\" found for specifier \"zod\" (but package exists)",
+        "error: zod@^8.1.0 failed to resolve"
+      ]
+    },
+    {
+      "id": "pip_offline_wheels",
+      "family": "pip",
+      "rule": "pip.no_matching_distribution",
+      "mentions": "orjson",
+      "root_cause": "ERROR: Could not find a version that satisfies the requirement orjson (from versions: none)",
+      "output": [
+        "$ pip install --no-index --find-links ./wheels -r requirements.txt",
+        "Looking in links: ./wheels",
+        "Processing ./wheels/click-8.1.7-py3-none-any.whl (from -r requirements.txt (line 1))",
+        "Processing ./wheels/jinja2-3.1.4-py3-none-any.whl (from -r requirements.txt (line 2))",
+        "ERROR: Could not find a version that satisfies the requirement orjson (from versions: none)",
+        "ERROR: No matching distribution found for orjson"
+      ]
+    },
+    {
+      "id": "pip20_python27_ipython",
+      "family": "pip",
+      "rule": "pip.no_matching_distribution",
+      "mentions": "ipython",
+      "root_cause": "ERROR: Could not find a version that satisfies the requirement ipython==8.0.1 (from versions: 5.7.0, 5.8.0, 5.9.0, 5.10.0)",
+      "output": [
+        "DEPRECATION: Python 2.7 reached the end of its life on January 1st, 2020. Please upgrade your Python as Python 2.7 is no longer maintained. pip 21.0 will drop support for Python 2.7 in January 2021. More details about Python 2 support in pip can be found at https://pip.pypa.io/en/latest/development/release-process/#python-2-support pip 21.0 will remove support for this functionality.",
+        "ERROR: Could not find a version that satisfies the requirement ipython==8.0.1 (from versions: 5.7.0, 5.8.0, 5.9.0, 5.10.0)",
+        "ERROR: No matching distribution found for ipython==8.0.1"
+      ]
+    },
+    {
+      "id": "uv_pip_no_version",
+      "family": "pip",
+      "rule": "pip.no_matching_distribution",
+      "mentions": "httpx",
+      "root_cause": "  ╰─▶ Because there is no version of httpx==0.99.0 and you require httpx==0.99.0, we can conclude that your requirements are unsatisfiable.",
+      "output": [
+        "$ uv pip install httpx==0.99.0",
+        "  × No solution found when resolving dependencies:",
+        "  ╰─▶ Because there is no version of httpx==0.99.0 and you require httpx==0.99.0, we can conclude that your requirements are unsatisfiable."
+      ]
+    },
+    {
+      "id": "null_push_large_file",
+      "family": "git",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "remote: error: File data/embeddings.bin is 171.35 MB; this exceeds GitHub's file size limit of 100.00 MB",
+      "output": [
+        "Writing objects: 100% (41/41), 163.20 MiB | 9.11 MiB/s, done.",
+        "Total 41 (delta 6), reused 0 (delta 0), pack-reused 0",
+        "remote: Resolving deltas: 100% (6/6), done.",
+        "remote: error: Trace: da89bb2e3224b8947b4f819034e81e178110293ce7d2513d794a680bbd601f32",
+        "remote: error: See https://gh.io/lfs for more information.",
+        "remote: error: File data/embeddings.bin is 171.35 MB; this exceeds GitHub's file size limit of 100.00 MB",
+        "remote: error: GH001: Large files detected. You may want to try Git Large File Storage - https://git-lfs.github.com.",
+        "To github.com:acme-labs/fieldnotes.git",
+        " ! [remote rejected] main -> main (pre-receive hook declined)",
+        "error: failed to push some refs to 'github.com:acme-labs/fieldnotes.git'"
+      ]
+    },
+    {
+      "id": "null_node_esm_module",
+      "family": "other",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/srv/relay/dist/utils' imported from /srv/relay/dist/index.js",
+      "output": [
+        "node:internal/modules/esm/resolve:264",
+        "    throw new ERR_MODULE_NOT_FOUND(",
+        "          ^",
+        "",
+        "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/srv/relay/dist/utils' imported from /srv/relay/dist/index.js",
+        "    at finalizeResolution (node:internal/modules/esm/resolve:264:11)",
+        "    at moduleResolve (node:internal/modules/esm/resolve:917:10)",
+        "    at defaultResolve (node:internal/modules/esm/resolve:1130:11) {",
+        "  code: 'ERR_MODULE_NOT_FOUND',",
+        "  url: 'file:///srv/relay/dist/utils'",
+        "}",
+        "",
+        "Node.js v20.14.0"
+      ]
+    },
+    {
+      "id": "null_s3_access_denied",
+      "family": "other",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "upload failed: ./report.pdf to s3://acme-reports-staging/2024/report.pdf An error occurred (AccessDenied) when calling the PutObject operation: Access Denied",
+      "output": [
+        "upload failed: ./report.pdf to s3://acme-reports-staging/2024/report.pdf An error occurred (AccessDenied) when calling the PutObject operation: Access Denied"
+      ]
+    },
+    {
+      "id": "null_docker_pull_denied",
+      "family": "docker",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "Error response from daemon: pull access denied for acme/ledger-api, repository does not exist or may require 'docker login': denied: requested access to the resource is denied",
+      "output": [
+        "Using default tag: latest",
+        "Error response from daemon: pull access denied for acme/ledger-api, repository does not exist or may require 'docker login': denied: requested access to the resource is denied"
+      ]
+    },
+    {
+      "id": "null_multiple_definition",
+      "family": "linker",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "/usr/bin/ld: dsp.o:(.bss+0x0): multiple definition of `sample_rate'; main.o:(.bss+0x0): first defined here",
+      "output": [
+        "gcc -o tuner main.o dsp.o",
+        "/usr/bin/ld: dsp.o:(.bss+0x0): multiple definition of `sample_rate'; main.o:(.bss+0x0): first defined here",
+        "collect2: error: ld returned 1 exit status",
+        "make: *** [Makefile:8: tuner] Error 1"
+      ]
+    },
+    {
+      "id": "null_pip_hash_mismatch",
+      "family": "pip",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "ERROR: THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE. If you have updated the package versions, please update the hashes. Otherwise, examine the package contents carefully; someone may have tampered with them.",
+      "output": [
+        "Collecting certifi==2024.2.2",
+        "  Downloading certifi-2024.2.2-py3-none-any.whl (163 kB)",
+        "ERROR: THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE. If you have updated the package versions, please update the hashes. Otherwise, examine the package contents carefully; someone may have tampered with them.",
+        "    certifi==2024.2.2 from https://pypi.example.com/packages/certifi-2024.2.2-py3-none-any.whl (from -r requirements.txt (line 4)):",
+        "        Expected sha256 9a36fa56cb985491b4d38407bd94f893df621a23857de7d0a11aea0eae80fcde",
+        "             Got        458c9068e202ee243b920f135e6d8a7d60f99ede55b876972e239b9109463104",
+        ""
+      ]
+    },
+    {
+      "id": "null_next_port_fallback",
+      "family": "npm",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "Module not found: Can't resolve '../components/NoteList'",
+      "output": [
+        "",
+        "> fieldnotes-web@0.5.0 dev",
+        "> next dev",
+        "",
+        " ⚠ Port 3000 is in use, trying 3001 instead.",
+        "   ▲ Next.js 14.2.3",
+        "   - Local:        http://localhost:3001",
+        "",
+        " ✓ Starting...",
+        " ✓ Ready in 2.1s",
+        " ○ Compiling / ...",
+        " ⨯ ./app/page.tsx:4:1",
+        "Module not found: Can't resolve '../components/NoteList'",
+        "  2 | import { getNotes } from '@/lib/notes'",
+        "  3 | ",
+        "> 4 | import NoteList from '../components/NoteList'",
+        "    | ^",
+        "  5 | ",
+        "  6 | export default async function Home() {",
+        "  7 |   const notes = await getNotes()",
+        "",
+        "https://nextjs.org/docs/messages/module-not-found",
+        " GET / 500 in 1312ms"
+      ]
+    },
+    {
+      "id": "null_npm_badplatform",
+      "family": "npm",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "npm ERR! notsup Unsupported platform for fsevents@2.3.3: wanted {\"os\":\"darwin\"} (current: {\"os\":\"linux\",\"arch\":\"x64\"})",
+      "output": [
+        "npm ERR! code EBADPLATFORM",
+        "npm ERR! notsup Unsupported platform for fsevents@2.3.3: wanted {\"os\":\"darwin\"} (current: {\"os\":\"linux\",\"arch\":\"x64\"})",
+        "npm ERR! notsup Valid OS:    darwin",
+        "npm ERR! notsup Valid Arch:  undefined",
+        "npm ERR! notsup Actual OS:   linux",
+        "npm ERR! notsup Actual Arch: x64"
+      ]
+    },
+    {
+      "id": "null_cargo_test_long",
+      "family": "rust",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "assertion `left == right` failed",
+      "output": [
+        "   Compiling tessera v0.2.0 (/home/emre/tessera)",
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.42s",
+        "     Running unittests src/lib.rs (target/debug/deps/tessera-36c5ee539993b77a)",
+        "",
+        "running 34 tests",
+        "test cell::tests::default_is_empty ... ok",
+        "test cell::tests::merge_is_commutative ... ok",
+        "test cell::tests::parses_hex ... ok",
+        "test codec::tests::rejects_bad_magic ... ok",
+        "test codec::tests::rejects_truncated_input ... ok",
+        "test codec::tests::roundtrip_empty ... ok",
+        "test codec::tests::roundtrip_large ... ok",
+        "test codec::tests::roundtrip_small ... ok",
+        "test color::tests::blend_half ... ok",
+        "test color::tests::blend_opaque ... ok",
+        "test color::tests::from_hsv ... ok",
+        "test color::tests::to_hsv ... ok",
+        "test edge::tests::clockwise_order ... ok",
+        "test edge::tests::opposite ... ok",
+        "test grid::tests::clear_resets_all ... ok",
+        "test grid::tests::fill_rect ... ok",
+        "test grid::tests::flood_fill_stops_at_border ... ok",
+        "test grid::tests::index_out_of_range ... ok",
+        "test grid::tests::neighbors_corner ... FAILED",
+        "test grid::tests::neighbors_middle ... ok",
+        "test grid::tests::resize_grows ... ok",
+        "test grid::tests::resize_shrinks ... ok",
+        "test grid::tests::rotate_four_times ... ok",
+        "test io::tests::open_reports_permission_denied ... ok",
+        "test io::tests::open_reports_missing_file ... ok",
+        "test io::tests::save_is_atomic ... ok",
+        "test path::tests::astar_no_route ... ok",
+        "test path::tests::astar_straight ... ok",
+        "test path::tests::diagonal_cost ... ok",
+        "test rule::tests::matches_any ... ok",
+        "test rule::tests::matches_exact ... ok",
+        "test rule::tests::priority_order ... ok",
+        "test view::tests::clip ... ok",
+        "test view::tests::scroll_clamps ... ok",
+        "",
+        "failures:",
+        "",
+        "---- grid::tests::neighbors_corner stdout ----",
+        "thread 'grid::tests::neighbors_corner' panicked at src/grid.rs:211:9:",
+        "assertion `left == right` failed",
+        "  left: 5",
+        " right: 3",
+        "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+        "",
+        "",
+        "failures:",
+        "    grid::tests::neighbors_corner",
+        "",
+        "test result: FAILED. 33 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "",
+        "error: test failed, to rerun pass `--lib`"
+      ]
+    },
+    {
+      "id": "null_csharp_name",
+      "family": "compiler",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "/src/Beacon/Program.cs(22,9): error CS0103: The name 'logger' does not exist in the current context [/src/Beacon/Beacon.csproj]",
+      "output": [
+        "MSBuild version 17.8.3+195e7f5a3 for .NET",
+        "  Determining projects to restore...",
+        "  All projects are up-to-date for restore.",
+        "/src/Beacon/Program.cs(22,9): error CS0103: The name 'logger' does not exist in the current context [/src/Beacon/Beacon.csproj]",
+        "",
+        "Build FAILED."
+      ]
+    },
+    {
+      "id": "null_go_nil_panic",
+      "family": "process",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "panic: runtime error: invalid memory address or nil pointer dereference",
+      "output": [
+        "panic: runtime error: invalid memory address or nil pointer dereference",
+        "[signal SIGSEGV: segmentation violation code=0x1 addr=0x18 pc=0x6a2f1c]",
+        "",
+        "goroutine 1 [running]:",
+        "example.com/contour/internal/tiles.(*Cache).Get(0x0, {0xc00001c0a8, 0x7})",
+        "\t/home/tove/contour/internal/tiles/cache.go:39 +0x1c",
+        "main.main()",
+        "\t/home/tove/contour/cmd/contour/main.go:57 +0x2a5",
+        "exit status 2"
+      ]
+    },
+    {
+      "id": "null_helm_dns",
+      "family": "other",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "Error: Kubernetes cluster unreachable: Get \"https://k8s.staging.example.test:6443/version\": dial tcp: lookup k8s.staging.example.test on 192.168.1.1:53: no such host",
+      "output": [
+        "Error: Kubernetes cluster unreachable: Get \"https://k8s.staging.example.test:6443/version\": dial tcp: lookup k8s.staging.example.test on 192.168.1.1:53: no such host"
+      ]
+    },
+    {
+      "id": "null_git_index_lock",
+      "family": "git",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "fatal: Unable to create '/home/kai/fieldnotes/.git/index.lock': File exists.",
+      "output": [
+        "fatal: Unable to create '/home/kai/fieldnotes/.git/index.lock': File exists.",
+        "",
+        "Another git process seems to be running in this repository, e.g.",
+        "an editor opened by 'git commit'. Please make sure all processes",
+        "are terminated then try again. If it still fails, a git process",
+        "may have crashed in this repository earlier:",
+        "remove the file manually to continue."
+      ]
+    },
+    {
+      "id": "null_tar_disk_full",
+      "family": "filesystem",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "tar: /mnt/usb/backup.tar: Cannot write: No space left on device",
+      "output": [
+        "backup/photos/2023/img_0412.raw",
+        "backup/photos/2023/img_0413.raw",
+        "tar: /mnt/usb/backup.tar: Cannot write: No space left on device",
+        "tar: Error is not recoverable: exiting now"
+      ]
+    },
+    {
+      "id": "null_php_parse",
+      "family": "other",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "PHP Parse error:  syntax error, unexpected token \"}\", expecting \",\" or \";\" in /var/www/portal/src/Invoice.php on line 48",
+      "output": [
+        "PHP Parse error:  syntax error, unexpected token \"}\", expecting \",\" or \";\" in /var/www/portal/src/Invoice.php on line 48"
+      ]
+    },
+    {
+      "id": "null_bash_eof",
+      "family": "shell",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "./rotate-logs.sh: line 42: syntax error: unexpected end of file",
+      "output": [
+        "./rotate-logs.sh: line 42: syntax error: unexpected end of file"
+      ]
+    },
+    {
+      "id": "null_make_separator",
+      "family": "other",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "Makefile:11: *** missing separator.  Stop.",
+      "output": [
+        "Makefile:11: *** missing separator.  Stop."
+      ]
+    },
+    {
+      "id": "null_numpy_float_attr",
+      "family": "python",
+      "rule": null,
+      "mentions": null,
+      "root_cause": "AttributeError: module 'numpy' has no attribute 'float'.",
+      "output": [
+        "Traceback (most recent call last):",
+        "  File \"train.py\", line 8, in <module>",
+        "    from features import build",
+        "  File \"/home/omar/uplift/features.py\", line 19, in <module>",
+        "    DTYPE = np.float",
+        "  File \"/home/omar/uplift/venv/lib/python3.10/site-packages/numpy/__init__.py\", line 305, in __getattr__",
+        "    raise AttributeError(__former_attrs__[attr])",
+        "AttributeError: module 'numpy' has no attribute 'float'.",
+        "`np.float` was a deprecated alias for the builtin `float`. To avoid this error in existing code, use `float` by itself. Doing this will not modify any behavior and is safe."
+      ]
+    }
+  ]
+}

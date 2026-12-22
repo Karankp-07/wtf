@@ -15,12 +15,13 @@ labelled `GITHUB_TOKEN`, not `BEARER_TOKEN`.
 
 | Layer | Detects | Placeholder |
 |-------|---------|-------------|
-| 1. Known formats | GitHub, GitLab, Slack, Stripe secret, Google API, OpenAI, Anthropic, npm, PyPI and SendGrid tokens; AWS access key IDs; JWTs; Slack webhook URLs | `[REDACTED_GITHUB_TOKEN]` and so on |
+| 1. Known formats | GitHub, GitLab, Slack, Stripe secret, Google API, OpenAI, Anthropic, npm, PyPI and SendGrid tokens; age secret keys; AWS access key IDs; JWTs; Slack webhook URLs | `[REDACTED_GITHUB_TOKEN]` and so on |
 | 1. Private keys | The body of any `-----BEGIN ... PRIVATE KEY-----` block. The BEGIN and END lines stay. A block with no END line is redacted to the end of the text | `[REDACTED_PRIVATE_KEY]` |
 | 2. Headers | `Authorization: Bearer/Basic/token ...`, `Bearer <value>`, `X-Api-Key`, `Private-Token`, `Cookie`, `Set-Cookie` | `[REDACTED_BEARER_TOKEN]`, `[REDACTED_BASIC_AUTH]`, `[REDACTED_COOKIE]` |
 | 2. URLs | The password in `scheme://user:password@host` | `[REDACTED_PASSWORD]` |
 | 2. Assignments | `NAME=value`, `name: value`, `"name": "value"` where the name contains password, secret, token, api key, access key, private key, credential or session; also `?token=...` in URLs | by name: `PASSWORD`, `TOKEN`, `API_KEY`, `SECRET` and so on |
 | 2. Flags | `--password value`, `--db-password value`, `--token=value`, also when the value is a separate argument; `-u user:password` in a command | as above |
+| 2. Notations | `mysql -pSECRET`, `sshpass -p SECRET`, `-passin pass:SECRET`, `.netrc` lines, `aws configure` prompts, `define('DB_PASSWORD', '...')`, "password for alex is ..." | as above |
 | 3. Entropy | Strings of 24 or more characters that mix upper case, lower case and digits, have few vowels, and have at least 4.0 bits of entropy per character | `[REDACTED_HIGH_ENTROPY]` |
 | 4. Paths (off by default) | The project folder, the home folder, other users' home folders, and the username | `~/[PROJECT]`, `~`, `[USER]` |
 
@@ -35,7 +36,7 @@ useful evidence:
 * Hex hashes: commit IDs, `sha256:` digests, checksums, UUIDs.
 * `sha512-...` integrity hashes, SSH public keys, and public key or
   certificate blocks.
-* Placeholders: `${DB_PASSWORD}`, `<your-api-key>`, `********`, `%s`, empty
+* Placeholders: `${DB_PASSWORD}`, `os.environ["DB_PASSWORD"]`, `<your-api-key>`, `********`, `%s`, empty
   values, short numbers.
 * Names that hold settings rather than secrets: `max_tokens`, `token_count`,
   `secret_rotation`, `PASSWORD_FILE`, `--password-file`.
@@ -77,8 +78,8 @@ cases are harmless lines that must come out unchanged. Any miss or false
 alarm fails the test suite.
 
 The detection rules were tuned while this corpus was built, so passing shows
-that known cases keep working. It is not an independent measure of accuracy
-on real logs.
+that known cases keep working. For accuracy on cases the rules were not tuned
+on, see [benchmarks.md](benchmarks.md).
 
 The repository contains no secret-shaped strings. The corpus stores templates
 such as `{{s}}` with a description (prefix, alphabet, length), and
@@ -86,8 +87,8 @@ such as `{{s}}` with a description (prefix, alphabet, length), and
 
 ## Known limitations
 
-* Passwords attached to a short option, such as `mysql -pSECRET`, are not
-  recognised.
+* Short options that take a password are only recognised for `mysql`,
+  `mariadb`, `sshpass` and `curl`-style `-u user:password`.
 * Redaction applies to WTF's report and everything derived from it. The
   command's own live output is shown on your terminal unchanged.
 * When output is truncated, a secret at the cut can lose the part that makes

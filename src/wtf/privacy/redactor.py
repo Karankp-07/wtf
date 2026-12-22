@@ -167,7 +167,10 @@ class Redactor:
             return f"[REDACTED_{label}]"
 
         previous = ""
-        for raw in argv:
+        # Set once the program is seen; it may follow another, such as sudo.
+        mysql = False
+        argv = list(argv)
+        for i, raw in enumerate(argv):
             arg = " ".join(split_lines(raw))
             user, colon, password = arg.partition(":")
             # A value may itself start with a dash; only another long option may not.
@@ -175,9 +178,14 @@ class Redactor:
                 redacted.append(replace_secret(detectors.label_for_name(previous), arg))
             elif previous in ("-u", "--user") and password:
                 redacted.append(user + colon + replace_secret("PASSWORD", password))
+            elif argv[max(0, i - 2) : i] == ["sshpass", "-p"]:
+                redacted.append(replace_secret("PASSWORD", arg))
+            elif mysql and detectors.is_attached_password(arg):
+                redacted.append("-p" + replace_secret("PASSWORD", arg[2:]))
             else:
                 result = self.redact(arg)
                 findings.extend(replace(f, field="command") for f in result.findings)
                 redacted.append(result.text)
+            mysql = mysql or detectors.is_mysql(raw)
             previous = raw
         return tuple(redacted), tuple(findings)

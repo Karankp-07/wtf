@@ -42,6 +42,14 @@ def rule_set(*rules: dict[str, Any]) -> RuleSet:
         ),
         ("OSError: [Errno 98] Address already in use", "process.address_in_use", "not shown"),
         ("bind: address already in use (port 5432)", "process.address_in_use", "5432"),
+        (
+            "ERROR: [Errno 10048] error while attempting to bind on address ('::1', 8000): "
+            "only one usage of each socket address is normally permitted",
+            "process.address_in_use",
+            "8000",
+        ),
+        ("Port 8080 was already in use.", "process.address_in_use", "8080"),
+        ("fish: Unknown command: jq", "shell.command_not_found", "jq"),
         ("zsh: command not found: kubectl", "shell.command_not_found", "kubectl"),
         (
             "'node' is not recognized as an internal or external command,",
@@ -53,15 +61,40 @@ def rule_set(*rules: dict[str, Any]) -> RuleSet:
             "filesystem.permission_denied",
             "/etc/shadow",
         ),
+        (
+            "Remove-Item: Access to the path 'C:\\app\\x.dll' is denied.",
+            "filesystem.permission_denied",
+            "C:\\app\\x.dll",
+        ),
         ("bash: ./deploy.sh: Permission denied", "filesystem.permission_denied", "./deploy.sh"),
         (" ! [rejected]        dev -> dev (fetch first)", "git.non_fast_forward", "dev"),
+        (" ! [rejected]        HEAD -> main (fetch first)", "git.non_fast_forward", "main"),
         ("sh: 1: tsc: not found", "shell.command_not_found", "tsc"),
         ("Command 'python' not found, did you mean:", "shell.command_not_found", "python"),
+        ("/usr/bin/python3: No module named black", "python.module_missing", "black"),
         ("ImportError: No module named yaml", "python.module_missing", "yaml"),
         (
             "main.c:1:10: fatal error: 'openssl/ssl.h' file not found",
             "compiler.missing_header",
             "openssl/ssl.h",
+        ),
+        (
+            "a.cpp(4,10): fatal error C1083: Cannot open include file: 'zlib.h': No such file",
+            "compiler.missing_header",
+            "zlib.h",
+        ),
+        ('  "_compress2", referenced from:', "linker.undefined_reference", "_compress2"),
+        (
+            "a.obj : error LNK2019: unresolved external symbol _draw referenced in function _main",
+            "linker.undefined_reference",
+            "_draw",
+        ),
+        ("ld: library 'omp' not found", "linker.missing_library", "omp"),
+        ("ld: library not found for -lomp", "linker.missing_library", "omp"),
+        (
+            "LINK : fatal error LNK1181: cannot open input file 'libcurl.lib'",
+            "linker.missing_library",
+            "libcurl.lib",
         ),
         ("ld.lld: error: undefined symbol: compress2", "linker.undefined_reference", "compress2"),
         ("/usr/bin/ld: cannot find -lz: No such file or directory", "linker.missing_library", "z"),
@@ -98,6 +131,8 @@ def test_builtin_rule_matches(line: str, rule_id: str, mentions: str) -> None:
         "cc1: fatal error: missing.c: No such file or directory",  # a source, not a header
         "ImportError: /x/foo.so: undefined symbol: _ZN3fooEv",  # at run time, not link time
         "ERROR: failed to solve: failed to read dockerfile: open Dockerfile",  # no step ran
+        "Error: listen EACCES: permission denied 0.0.0.0:80",
+        "Failed to establish a new connection\nNo matching distribution found for httpx",
         "Build finished with 0 errors.",
         "Checking ports... all free",
         "Installing collected packages: requests",
