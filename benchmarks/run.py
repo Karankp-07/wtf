@@ -239,7 +239,7 @@ def print_performance() -> None:
         found = diagnose(context, RULES)
         print(
             f"| {len(log):,} | {len(text):,} | {context.reduced_bytes:,} "
-            f"| {1 - context.reduced_bytes / len(log):.1%} "
+            f"| {1 - context.reduced_bytes / len(log):.2%} "
             f"| {found[0].rule_id if found else 'none'} | {_peak_memory_mib(text):.1f} |"
         )
 

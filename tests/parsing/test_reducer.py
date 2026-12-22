@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from wtf.core.errors import ValidationError
@@ -123,3 +125,9 @@ def test_warnings_are_capped_when_errors_exist() -> None:
 def test_max_bytes_minimum() -> None:
     with pytest.raises(ValidationError):
         reduce_log("x", max_bytes=MIN_MAX_BYTES - 1)
+
+
+def test_a_very_long_line_is_fast() -> None:
+    start = time.perf_counter()
+    reduce_log("ld: " + "library " * 100_000)
+    assert time.perf_counter() - start < 5.0

@@ -49,6 +49,8 @@ def rule_set(*rules: dict[str, Any]) -> RuleSet:
             "8000",
         ),
         ("Port 8080 was already in use.", "process.address_in_use", "8080"),
+        ("Port 5000 is in use by another program.", "process.address_in_use", "5000"),
+        ("/usr/bin/env: 'node': No such file or directory", "shell.command_not_found", "node"),
         ("fish: Unknown command: jq", "shell.command_not_found", "jq"),
         ("zsh: command not found: kubectl", "shell.command_not_found", "kubectl"),
         (
@@ -89,6 +91,25 @@ def rule_set(*rules: dict[str, Any]) -> RuleSet:
             "linker.undefined_reference",
             "_draw",
         ),
+        (
+            "listen unix /run/app.sock: bind: permission denied",
+            "filesystem.permission_denied",
+            "/run/app.sock",
+        ),
+        (
+            "Error: listen EACCES: permission denied /run/app.sock",
+            "filesystem.permission_denied",
+            "/run/app.sock",
+        ),
+        (
+            "java.nio.file.AccessDeniedException: /srv/x: denied",
+            "filesystem.permission_denied",
+            "/srv/x.",
+        ),
+        ("/bin/sh: jq: not found", "shell.command_not_found", "jq"),
+        ("/usr/bin/ld: cannot find -l:libfoo.a", "linker.missing_library", ":libfoo.a"),
+        ("mold: error: undefined symbol: draw", "linker.undefined_reference", "draw"),
+        ("mold: fatal: library not found: gtest", "linker.missing_library", "gtest"),
         ("ld: library 'omp' not found", "linker.missing_library", "omp"),
         ("ld: library not found for -lomp", "linker.missing_library", "omp"),
         (
@@ -132,7 +153,12 @@ def test_builtin_rule_matches(line: str, rule_id: str, mentions: str) -> None:
         "ImportError: /x/foo.so: undefined symbol: _ZN3fooEv",  # at run time, not link time
         "ERROR: failed to solve: failed to read dockerfile: open Dockerfile",  # no step ran
         "Error: listen EACCES: permission denied 0.0.0.0:80",
-        "Failed to establish a new connection\nNo matching distribution found for httpx",
+        "Retrying (Retry(total=0, connect=None)) after connection broken\n"
+        "No matching distribution found for httpx",
+        "Port 3000 is in use, trying 3001 instead.",
+        "Port 3000 is in use, using available port 3001 instead.",
+        "listen tcp 0.0.0.0:80: bind: permission denied",
+        "/usr/bin/env: 'node': No such file or directory (ignored)",
         "Build finished with 0 errors.",
         "Checking ports... all free",
         "Installing collected packages: requests",
@@ -141,6 +167,14 @@ def test_builtin_rule_matches(line: str, rule_id: str, mentions: str) -> None:
 )
 def test_no_rule_matches(text: str) -> None:
     assert diagnose(context(text), BUILTIN) == ()
+
+
+def test_a_retried_download_does_not_hide_a_missing_release() -> None:
+    text = (
+        "Retrying (Retry(total=4)) after Failed to establish a new connection\n"
+        "ERROR: No matching distribution found for foo==9"
+    )
+    assert diagnose(context(text), BUILTIN)[0].rule_id == "pip.no_matching_distribution"
 
 
 def test_rule_command_is_passed_on_without_judging_it() -> None:

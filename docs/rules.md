@@ -109,6 +109,8 @@ code 65 and the path of the bad field, for example
 2. Add matching and non-matching lines to `tests/diagnosis/test_engine.py`.
 3. If a realistic log exists, add it to `tests/fixtures/logs/` with its
    expected rule in `manifest.json`.
+4. Run `python -m benchmarks.run --misses` and check that no other case changed;
+   see [benchmarks.md](benchmarks.md).
 
 ## Limitations
 

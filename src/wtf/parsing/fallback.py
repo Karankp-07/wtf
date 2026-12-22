@@ -23,7 +23,8 @@ _NOT_A_PROBLEM = re.compile(
 _ERROR = re.compile(
     r"\b(?:errors?|fatal|failed|failure|exception|panic|panicked|segmentation fault"
     r"|aborted|denied|unable to|cannot|can't|could not|couldn't|not found"
-    r"|not recognized|no matching|no module named|non-zero code|unresolved|expired"
+    r"|not recognized|no matching|no module named|non-zero code"
+    r"|unresolved|unsatisfiable|expired|port \d+ (?:is|was) (?:already )?in use"
     r"|unknown (?:command|directive|option)"
     r"|no such file or directory|address already in use|rejected|refused)\b"
     r"|: undefined: |^\s+expect\(received\)|npm ERR!|^E: |^Traceback \(most recent call last\)",

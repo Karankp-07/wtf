@@ -16,9 +16,14 @@ tests pass, its behaviour is documented, and it can be demonstrated.
 | M8 Risk analysis and approval | done | Unknown syntax denied, explicit approval flow, audit-safe record |
 | M9 Remediation and verification | done | Passed / Failed / Inconclusive / NotRun reported honestly |
 | M10 Shell metadata hooks | done | Hook records command, cwd, exit status only |
-| M11 Benchmarks and polish | planned | Measured results published with methodology |
+| M11 Benchmarks and polish | done | Measured results published with methodology |
 
 ## Platform support
 
 Linux is the primary target. `wtf run` also works on Windows, and CI runs the
 test suite on both. The bash hook is tested on Linux.
+
+## Not planned yet
+
+* A PTY mode, so that `wtf run` can capture interactive programs.
+* Hooks for shells other than bash.

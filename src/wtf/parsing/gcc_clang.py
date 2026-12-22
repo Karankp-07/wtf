@@ -29,10 +29,11 @@ _DRIVER = re.compile(
 )
 _COLLECT2 = re.compile(r"^(?:\S*[/\\])?collect2(?:\.exe)?: error: ld returned \d+ exit status")
 _LINKER = re.compile(
-    r"^(?:\S*[/\\])?(?:ld|ld\.lld|ld\.gold|ld\.bfd|lld|ld64\.lld)(?:\.exe)?: (?P<message>.*)$"
+    r"^(?:\S*[/\\])?(?:ld|ld\.lld|ld\.gold|ld\.bfd|lld|ld64\.lld|mold)(?:\.exe)?: (?P<message>.*)$"
 )
 _LINKER_ROOT = re.compile(
-    r"undefined reference to|undefined symbol|cannot find|multiple definition of",
+    r"undefined reference to|undefined symbol|cannot find"
+    r"|library (?:'[^']*' )?not found|multiple definition of",
 )
 _MACOS_UNDEFINED = re.compile(r"^Undefined symbols for architecture \S+:")
 _MACOS_LD_SUMMARY = re.compile(r"^ld: symbol\(s\) not found for architecture")
