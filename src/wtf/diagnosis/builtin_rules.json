@@ -9,14 +9,17 @@
         "any": [
           "address already in use",
           "\\bEADDRINUSE\\b",
-          "port is already allocated"
+          "port is already allocated",
+          "\\bport \\d{2,5} (?:is|was) already in use",
+          "only one usage of each socket address"
         ]
       },
       "extract": {
         "port": {
           "patterns": [
             "\\bport\\s+(?P<port>\\d{2,5})\\b",
-            "(?:\\d+\\.\\d+\\.\\d+\\.\\d+|\\]|localhost|::|\\btcp\\s*):(?P<port>\\d{2,5})\\b"
+            "(?:\\d+\\.\\d+\\.\\d+\\.\\d+|\\]|localhost|::|\\btcp\\s*):(?P<port>\\d{2,5})\\b",
+            "\\('[^']*', (?P<port>\\d{2,5})\\)"
           ],
           "default": "not shown in the output"
         }
@@ -37,9 +40,10 @@
         "any": [
           "command not found",
           "is not recognized as an internal or external command",
-          "is not recognized as (?:the )?name of a cmdlet",
+          "is not recognized as (?:the |a )?name of a cmdlet",
           "^(?:\\S*/)?(?:da)?sh: (?:line )?\\d+: \\S+: not found$",
-          "^Command '[^']+' not found\\b"
+          "^Command '[^']+' not found\\b",
+          "^fish: Unknown command\\b"
         ]
       },
       "extract": {
@@ -49,7 +53,8 @@
             "(?:^|\\s)(?:line \\d+: )?(?P<command>[\\w.+-]+): command not found",
             "'(?P<command>[^']+)' is not recognized",
             "sh: (?:line )?\\d+: (?P<command>\\S+): not found$",
-            "^Command '(?P<command>[^']+)' not found\\b"
+            "^Command '(?P<command>[^']+)' not found\\b",
+            "^fish: Unknown command:? '?(?P<command>[\\w./+-]+)"
           ],
           "default": "the command"
         }
@@ -66,16 +71,22 @@
         "any": [
           "permission denied",
           "\\bEACCES\\b",
-          "operation not permitted"
+          "operation not permitted",
+          "Access to the path '.+' is denied",
+          "insufficient permission for adding an object"
         ],
         "none": [
           "permission denied \\((?:publickey|password|keyboard-interactive)",
-          "docker daemon socket"
+          "docker daemon socket",
+          "\\blisten EACCES\\b",
+          "\\bbind\\b.*permission denied"
         ]
       },
       "extract": {
         "path": {
           "patterns": [
+            "Access to the path '(?P<path>[^']+)' is denied",
+            "repository database (?P<path>\\S+)",
             "['‘`](?P<path>[^'\\u2019`]+)['’`][^\\n]*(?:permission denied|operation not permitted)",
             "(?P<path>\\.{0,2}/[^\\s:'\\\"]+):? [^\\n]*(?:permission denied|operation not permitted)",
             "(?:permission denied|EACCES)[^\\n]*?(?P<path>\\.{0,2}/[^\\s:'\\\"]+)"
@@ -87,7 +98,7 @@
       "next_step": "Check the owner and mode of {path} (for example with `ls -l`) and which user the command runs as. Avoid blanket fixes such as `chmod 777` or running everything with sudo.",
       "verification": "Rerun the original command as the same user.",
       "limitations": [
-        "SSH key failures and access to the Docker daemon socket are excluded; they are not fixed by changing file permissions on a project."
+        "SSH key failures, the Docker daemon socket and privileged ports are excluded; they are not fixed by changing file permissions on a project."
       ]
     },
     {
@@ -103,7 +114,7 @@
       "extract": {
         "branch": {
           "patterns": [
-            "\\[rejected\\]\\s+(?P<branch>\\S+)\\s+->"
+            "\\[rejected\\]\\s+\\S+\\s+->\\s+(?P<branch>\\S+)"
           ],
           "default": "the remote branch"
         }
@@ -119,7 +130,8 @@
       "match": {
         "any": [
           "ModuleNotFoundError: No module named",
-          "ImportError: No module named"
+          "ImportError: No module named",
+          "^(?:\\S*[/\\\\])?python[\\d.]*(?:\\.exe)?: No module named"
         ]
       },
       "extract": {
@@ -145,14 +157,16 @@
       "match": {
         "any": [
           ":\\d+(?::\\d+)?: fatal error: .+: No such file or directory",
-          ":\\d+(?::\\d+)?: fatal error: '.+' file not found"
+          ":\\d+(?::\\d+)?: fatal error: '.+' file not found",
+          "fatal error C1083: Cannot open include file: "
         ]
       },
       "extract": {
         "header": {
           "patterns": [
             "fatal error: (?P<header>[^:']+): No such file or directory",
-            "fatal error: '(?P<header>[^']+)' file not found"
+            "fatal error: '(?P<header>[^']+)' file not found",
+            "Cannot open include file: '(?P<header>[^']+)'"
           ],
           "default": "a header"
         }
@@ -169,14 +183,19 @@
         "any": [
           "undefined reference to",
           "\\bld(?:\\.\\w+)?: (?:error: )?undefined symbol: ",
-          "Undefined symbols for architecture"
+          "Undefined symbols for architecture",
+          "^\\s+\"[^\"]+\", referenced from:$",
+          "error LNK20(?:01|19): unresolved external symbol "
         ]
       },
       "extract": {
         "symbol": {
           "patterns": [
             "undefined reference to ['‘`](?P<symbol>[^'\\u2019`]+)['’`]",
-            "undefined symbol: (?P<symbol>\\S+)"
+            "undefined symbol: (?P<symbol>\\S+)",
+            "\"(?P<symbol>[^\"]+)\", referenced from:$",
+            "unresolved external symbol \"(?P<symbol>[^\"]+)\"",
+            "unresolved external symbol (?P<symbol>\\w+)"
           ],
           "default": "a symbol"
         }
@@ -191,13 +210,19 @@
       "title": "Library not found by the linker",
       "match": {
         "any": [
-          "cannot find -l"
+          "cannot find -l",
+          "\\bld: library '.+' not found",
+          "\\bld: library not found for -l",
+          "error LNK1(?:104|181): cannot open (?:input )?file '.+\\.lib'"
         ]
       },
       "extract": {
         "library": {
           "patterns": [
-            "cannot find -l(?P<library>[\\w.+-]+)"
+            "cannot find -l(?P<library>[\\w.+-]+)",
+            "ld: library '(?P<library>[^']+)' not found",
+            "library not found for -l(?P<library>[\\w.+-]+)",
+            "cannot open (?:input )?file '(?P<library>[^']+)'"
           ],
           "default": "a library"
         }
@@ -267,6 +292,10 @@
         "any": [
           "No matching distribution found for",
           "Could not find a version that satisfies the requirement"
+        ],
+        "none": [
+          "Failed to establish a new connection",
+          "\\bSSLError\\b"
         ]
       },
       "extract": {

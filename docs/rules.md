@@ -12,17 +12,17 @@ wtf rules list
 
 | Rule | Recognises | Reports |
 |------|------------|---------|
-| `process.address_in_use` | `address already in use`, `EADDRINUSE`, `port is already allocated` | the port |
-| `shell.command_not_found` | sh, bash, zsh, cmd and PowerShell "not found" messages | the command |
-| `filesystem.permission_denied` | `Permission denied`, `EACCES`, `Operation not permitted` (not SSH keys or the Docker socket) | the path |
+| `process.address_in_use` | `address already in use`, `EADDRINUSE`, `port is already allocated`, `Port 8080 was already in use`, and the Windows wording | the port |
+| `shell.command_not_found` | sh, bash, zsh, fish, cmd and PowerShell "not found" messages | the command |
+| `filesystem.permission_denied` | `Permission denied`, `EACCES`, `Operation not permitted`, `Access to the path ... is denied` (not SSH keys, the Docker socket or privileged ports) | the path |
 | `git.non_fast_forward` | rejected pushes (`non-fast-forward`, `fetch first`) | the branch |
-| `python.module_missing` | `ModuleNotFoundError`, `ImportError: No module named` | the module |
-| `compiler.missing_header` | `fatal error: x.h: No such file or directory`, `'x.h' file not found` | the header |
-| `linker.undefined_reference` | `undefined reference to`, `ld: undefined symbol` | the symbol |
-| `linker.missing_library` | `cannot find -lfoo` | the library |
+| `python.module_missing` | `ModuleNotFoundError`, `ImportError: No module named`, `python -m` with a missing module | the module |
+| `compiler.missing_header` | `fatal error: x.h: No such file or directory`, `'x.h' file not found`, MSVC `C1083` | the header |
+| `linker.undefined_reference` | `undefined reference to`, `ld: undefined symbol`, macOS `Undefined symbols`, MSVC `LNK2019` | the symbol |
+| `linker.missing_library` | `cannot find -lfoo`, macOS `library 'foo' not found`, MSVC `LNK1181` | the library |
 | `docker.build_step_failed` | failed `RUN` steps (BuildKit and classic builder) | the step |
 | `npm.package_resolution` | `ERESOLVE`, unresolvable peer dependencies, `ETARGET` | the package |
-| `pip.no_matching_distribution` | `No matching distribution found`, `Could not find a version` | the requirement |
+| `pip.no_matching_distribution` | `No matching distribution found`, `Could not find a version` (not when pip could not reach the index) | the requirement |
 
 Each diagnosis gives a root cause, a next step and how to verify the fix.
 A rule can also name a command that helps, which `wtf run --fix` can offer

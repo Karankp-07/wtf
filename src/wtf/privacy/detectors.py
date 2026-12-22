@@ -63,6 +63,7 @@ _KNOWN_FORMATS: list[tuple[str, re.Pattern[str]]] = [
         ("NPM_TOKEN", r"npm_[A-Za-z0-9]{36}"),
         ("PYPI_TOKEN", r"pypi-[A-Za-z0-9_-]{50,}"),
         ("SENDGRID_KEY", r"SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}"),
+        ("AGE_SECRET_KEY", r"AGE-SECRET-KEY-1[A-Z0-9]{20,}"),
         ("JWT", r"eyJ[A-Za-z0-9_-]{5,}\.eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}"),
     ]
 ]
@@ -104,6 +105,7 @@ def known_formats(text: str) -> Iterator[Span]:
 # Values that are clearly not secrets: empty, masked, variables, templates.
 _PLACEHOLDER = re.compile(
     r"^(?:|\*+|x{3,}|X{3,}|<[^>]*>|\$\{?[\w.-]*\}?|%\(?\w*\)?[sd]|\{\{.*\}\}|\{[\w.]*\}"
+    r"|os\.(?:environ|getenv)\b.*|process\.env\b.*"
     r"|null|none|nil|true|false|undefined|redacted|\d{1,7})$",
     re.IGNORECASE,
 )
@@ -129,8 +131,8 @@ def _value_span(match: re.Match[str], label: str, group: str = "value") -> Span 
 _BEARER = re.compile(r"(?i)\bbearer\s+(?P<value>(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{12,})")
 # Other schemes only inside an Authorization header.
 _AUTH_SCHEME = re.compile(
-    r"(?i)\b(?:proxy-)?authorization\s*[:=]\s*(?P<scheme>basic|token|bot|digest)\s+"
-    r"(?P<value>[^\s'\"]+)"
+    r"(?i)(?:proxy-)?authorization\s*[:=]\s*(?P<scheme>basic|token|bot|digest)\s+"
+    r"(?P<value>[^\s'\"\\]+)"
 )
 _HEADER = re.compile(
     r"(?i)(?<![\w-])(?P<name>x-api-key|api-key|x-auth-token|private-token|x-access-token"
@@ -146,7 +148,34 @@ _SECRET_FLAG = (
 )
 _FLAG = re.compile(rf"(?i)(?<![\w-])(?P<name>{_SECRET_FLAG})\s+(?P<value>(?!-)[^\s'\"\])]+)")
 _FLAG_NOT_A_VALUE = re.compile(r"(?i)-(?:file|path|env|stdin|command|helper|from|name|id)$")
-_METAVAR = re.compile(r"^[A-Z][A-Z0-9_]*$")
+_METAVAR = re.compile(r"^(?:[A-Z][A-Z0-9_]*|string|value)$")
+# The password in a documented URL format, `scheme://USER:PASSWORD@HOST`.
+_URL_METAVAR = re.compile(r"^(?:PASSWORD|PASSWD|PASS)$")
+
+# Places where a password has its own notation.
+_NOTATIONS: list[tuple[str, re.Pattern[str]]] = [
+    (label, re.compile(pattern, re.IGNORECASE))
+    for label, pattern in [
+        # `aws configure`
+        ("SECRET", r"\bsecret access key(?: \[[^\]\n]{0,40}\])?:\s*(?P<value>\S+)"),
+        # `mysql -pSECRET`; a pair of numbers is a port mapping, as in `docker run -p3306:3306`
+        (
+            "PASSWORD",
+            r"\b(?:mysql|mariadb)\w{0,20}(?:\.exe)?\s[^\n|;]{0,400}?(?<=\s)-p(?P<value>(?!\d+:\d)[^\s'\"]+)",
+        ),
+        ("PASSWORD", r"\bsshpass\s+-p\s*(?P<value>[^\s'\"]+)"),
+        # openssl
+        ("PASSWORD", r"\s-pass(?:in|out)?\s+pass:(?P<value>[^\s'\"]+)"),
+        # .netrc
+        ("PASSWORD", r"\blogin\s+\S+\s+password\s+(?P<value>\S+)"),
+        # "Generated password for alex is ..."; the digit keeps prose out
+        ("PASSWORD", r"\bpassword(?: for \S+)? is:?\s+(?P<value>(?=\S*\d)\S{8,})"),
+    ]
+]
+# `define('DB_PASSWORD', '...')` and similar calls.
+_CALL = re.compile(
+    r"\(\s*(['\"])(?P<name>[\w.-]{1,64})\1\s*,\s*(['\"])(?P<value>[^'\"\n]{1,512})\3"
+)
 
 # Assignment names are found from a keyword outward, rather than with one big
 # pattern, so that very long words cannot make matching slow.
@@ -162,7 +191,7 @@ _NOT_SECRET_NAME = re.compile(
     r"|[_.-](?:file|path|dir|url|uri|endpoint|env|type|length|len|count|size|limit|name|policy|rotation)$"
 )
 _ASSIGNMENT_TAIL = re.compile(
-    r"(?P<name_quote>['\"]?)\s*(?P<sep>:=|=>|=|:)\s*"
+    r"(?P<name_quote>['\"]?)\s*(?P<sep>:=|=>|=|:(?!:))\s*"
     r"(?:(?P<quote>['\"])(?P<quoted>[^'\"\n]{0,512})(?P=quote)"
     r"|(?P<value><[^>\s]{0,100}>|[^\s'\",;&)}\]>]{1,512}))"
 )
@@ -244,7 +273,19 @@ def context(text: str) -> Iterator[Span]:
         if span := _value_span(match, label):
             yield span
     for match in _URL_CREDENTIALS.finditer(text):
+        if _URL_METAVAR.match(match.group("value")):
+            continue
         if span := _value_span(match, "PASSWORD"):
+            yield span
+    for label, pattern in _NOTATIONS:
+        for match in pattern.finditer(text):
+            if span := _value_span(match, label):
+                yield span
+    for match in _CALL.finditer(text):
+        name = match.group("name")
+        if not _SECRET_KEYWORD.search(name) or _NOT_SECRET_NAME.search(name):
+            continue
+        if span := _value_span(match, label_for_name(name)):
             yield span
     for match in _FLAG.finditer(text):
         name = match.group("name")
@@ -265,8 +306,10 @@ _MAX_VOWEL_RATIO = 0.3
 _CANDIDATE = re.compile(r"(?<![A-Za-z0-9+=_-])[A-Za-z0-9+=_-]{24,}(?![A-Za-z0-9+=_-])")
 # Digests, integrity hashes and public keys are random-looking but not secret.
 _DIGEST_TOKEN = re.compile(r"(?i)^(?:sha\d{1,3}|md5|blake2b?)[-=]")
+_MAX_DIGEST_CHARS = 100
 _NOT_SECRET_PREFIX = re.compile(
-    r"(?:sha\d{1,3}|md5|blake2b?)[-:=]$|(?:ssh-rsa|ssh-ed25519|ssh-dss|ecdsa-sha2-nistp\d+) $",
+    r"(?:sha\d{1,3}|md5|blake2b?)[-:=][A-Za-z0-9+/]*$"
+    r"|(?:ssh-rsa|ssh-ed25519|ssh-dss|ecdsa-sha2-nistp\d+) $",
     re.IGNORECASE,
 )
 _VOWELS = frozenset("aeiouAEIOU")
@@ -305,7 +348,7 @@ def high_entropy(text: str) -> Iterator[Span]:
     for match in _CANDIDATE.finditer(text):
         if any(start <= match.start() < end for start, end in public_blocks):
             continue
-        before = text[max(0, match.start() - 24) : match.start()]
+        before = text[max(0, match.start() - _MAX_DIGEST_CHARS) : match.start()]
         if _NOT_SECRET_PREFIX.search(before):
             continue
         if _DIGEST_TOKEN.match(match.group()):
@@ -360,6 +403,19 @@ def paths(
 # Argument vectors, where "--password" and its value are separate items.
 
 _FLAG_ALONE = re.compile(rf"(?i){_SECRET_FLAG}")
+
+
+_MYSQL = re.compile(r"(?i)(?:.*[/\\])?(?:mysql|mariadb)\w*(?:\.exe)?")
+_ATTACHED_PASSWORD = re.compile(r"-p(?!\d+:\d).+")
+
+
+def is_mysql(program: str) -> bool:
+    return bool(_MYSQL.fullmatch(program))
+
+
+def is_attached_password(arg: str) -> bool:
+    """True for `-pSECRET`, as the MySQL tools take it."""
+    return bool(_ATTACHED_PASSWORD.fullmatch(arg))
 
 
 def is_secret_flag(arg: str) -> bool:

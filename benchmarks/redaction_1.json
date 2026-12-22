@@ -1,0 +1,640 @@
+{
+  "_about": "Blind corpus for secret redaction. positive: templates whose {{name}} placeholders are filled at run time with prefix plus length random characters from chars; every filled value must be hidden. negative: harmless output that must be left unchanged. No real or complete secret is stored here.",
+  "positive": [
+    {
+      "id": "github_pat_remote_url",
+      "template": "origin\thttps://mira:{{tok}}@github.com/acme-labs/orbit-web.git (fetch)\norigin\thttps://mira:{{tok}}@github.com/acme-labs/orbit-web.git (push)",
+      "secrets": {
+        "tok": {
+          "prefix": "ghp_",
+          "chars": "alnum",
+          "length": 36
+        }
+      }
+    },
+    {
+      "id": "github_fine_grained_gh_cli",
+      "template": "$ echo {{tok}} | gh auth login --with-token",
+      "secrets": {
+        "tok": {
+          "prefix": "github_pat_",
+          "chars": "alnum_",
+          "length": 82
+        }
+      }
+    },
+    {
+      "id": "github_actions_app_token",
+      "template": "fatal: unable to access 'https://x-access-token:{{tok}}@github.com/acme-labs/quarry.git/': Could not resolve host: github.com",
+      "secrets": {
+        "tok": {
+          "prefix": "ghs_",
+          "chars": "alnum",
+          "length": 36
+        }
+      }
+    },
+    {
+      "id": "aws_credentials_file",
+      "template": "[staging]\naws_access_key_id = {{kid}}\naws_secret_access_key = {{sec}}\nregion = eu-central-1",
+      "secrets": {
+        "kid": {
+          "prefix": "AKIA",
+          "chars": "upper_digit",
+          "length": 16
+        },
+        "sec": {
+          "chars": "base64",
+          "length": 40
+        }
+      }
+    },
+    {
+      "id": "aws_sts_json",
+      "template": "{\n    \"Credentials\": {\n        \"AccessKeyId\": \"{{kid}}\",\n        \"SecretAccessKey\": \"{{sec}}\",\n        \"SessionToken\": \"{{ses}}\",\n        \"Expiration\": \"2024-06-01T14:22:10+00:00\"\n    }\n}",
+      "secrets": {
+        "kid": {
+          "prefix": "ASIA",
+          "chars": "upper_digit",
+          "length": 16
+        },
+        "sec": {
+          "chars": "base64",
+          "length": 40
+        },
+        "ses": {
+          "prefix": "IQoJb3JpZ2luX2Vj",
+          "chars": "base64",
+          "length": 320
+        }
+      }
+    },
+    {
+      "id": "aws_configure_prompt",
+      "template": "AWS Access Key ID [None]: {{kid}}\nAWS Secret Access Key [None]: {{sec}}\nDefault region name [None]: us-east-1",
+      "secrets": {
+        "kid": {
+          "prefix": "AKIA",
+          "chars": "upper_digit",
+          "length": 16
+        },
+        "sec": {
+          "chars": "base64",
+          "length": 40
+        }
+      }
+    },
+    {
+      "id": "gitlab_token_header",
+      "template": "curl --header \"PRIVATE-TOKEN: {{tok}}\" \"https://gitlab.example.com/api/v4/projects/418/pipelines\"",
+      "secrets": {
+        "tok": {
+          "prefix": "glpat-",
+          "chars": "base64url",
+          "length": 20
+        }
+      }
+    },
+    {
+      "id": "slack_bot_token_env",
+      "template": "2024-03-02T08:11:40Z notifier[91]: starting with SLACK_BOT_TOKEN={{tok}} channel=#deploys",
+      "secrets": {
+        "tok": {
+          "prefix": "xoxb-",
+          "chars": "alnum",
+          "length": 50
+        }
+      }
+    },
+    {
+      "id": "slack_webhook_url",
+      "template": "requests.exceptions.HTTPError: 404 Client Error: Not Found for url: https://hooks.slack.com/services/T0EXAMPLE/B0EXAMPLE/{{tok}}",
+      "secrets": {
+        "tok": {
+          "chars": "alnum",
+          "length": 24
+        }
+      }
+    },
+    {
+      "id": "stripe_live_key_js",
+      "template": "    at new Stripe (/srv/shop/node_modules/stripe/cjs/stripe.core.js:112:14) { apiKey: '{{key}}', maxNetworkRetries: 2 }",
+      "secrets": {
+        "key": {
+          "prefix": "sk_live_",
+          "chars": "alnum",
+          "length": 99
+        }
+      }
+    },
+    {
+      "id": "stripe_cli_webhook_secret",
+      "template": "> Ready! You are using Stripe API Version [2024-04-10]. Your webhook signing secret is {{sec}} (^C to quit)",
+      "secrets": {
+        "sec": {
+          "prefix": "whsec_",
+          "chars": "alnum",
+          "length": 64
+        }
+      }
+    },
+    {
+      "id": "npmrc_auth_token",
+      "template": "registry=https://npm.example.com/\n//npm.example.com/:_authToken={{tok}}\nalways-auth=true",
+      "secrets": {
+        "tok": {
+          "prefix": "npm_",
+          "chars": "alnum",
+          "length": 36
+        }
+      }
+    },
+    {
+      "id": "pypi_twine_upload",
+      "template": "$ twine upload -u __token__ -p {{tok}} dist/*\nUploading distributions to https://upload.pypi.org/legacy/",
+      "secrets": {
+        "tok": {
+          "prefix": "pypi-AgEIcHlwaS5vcmc",
+          "chars": "base64url",
+          "length": 150
+        }
+      }
+    },
+    {
+      "id": "google_api_key_query",
+      "template": "GET https://maps.googleapis.com/maps/api/geocode/json?address=Lisbon&key={{key}} 403 (Forbidden)",
+      "secrets": {
+        "key": {
+          "prefix": "AIza",
+          "chars": "base64url",
+          "length": 35
+        }
+      }
+    },
+    {
+      "id": "google_oauth_client_secret_json",
+      "template": "{\"installed\":{\"client_id\":\"example.apps.googleusercontent.com\",\"project_id\":\"harbor-sync\",\"client_secret\":\"{{sec}}\",\"redirect_uris\":[\"http://localhost\"]}}",
+      "secrets": {
+        "sec": {
+          "prefix": "GOCSPX-",
+          "chars": "base64url",
+          "length": 28
+        }
+      }
+    },
+    {
+      "id": "openai_error_echo",
+      "template": "openai.AuthenticationError: Error code: 401 - {'error': {'message': 'Incorrect API key provided: {{key}}. You can find your API key at https://platform.openai.com/account/api-keys.'}}",
+      "secrets": {
+        "key": {
+          "prefix": "sk-proj-",
+          "chars": "base64url",
+          "length": 156
+        }
+      }
+    },
+    {
+      "id": "anthropic_powershell_env",
+      "template": "PS C:\\work> $env:ANTHROPIC_API_KEY = \"{{key}}\"",
+      "secrets": {
+        "key": {
+          "prefix": "sk-ant-api03-",
+          "chars": "base64url",
+          "length": 95
+        }
+      }
+    },
+    {
+      "id": "huggingface_dockerfile_step",
+      "template": "Step 4/8 : ENV HF_HOME=/cache HF_TOKEN={{tok}}\n ---> Running in 4be2d08a71c3",
+      "secrets": {
+        "tok": {
+          "prefix": "hf_",
+          "chars": "alnum",
+          "length": 34
+        }
+      }
+    },
+    {
+      "id": "telegram_bot_url",
+      "template": "telegram.error.Conflict: POST https://api.telegram.org/bot{{tok}}/getUpdates terminated by other getUpdates request",
+      "secrets": {
+        "tok": {
+          "prefix": "7012345678:AA",
+          "chars": "base64url",
+          "length": 33
+        }
+      }
+    },
+    {
+      "id": "vault_token_table",
+      "template": "Key                  Value\n---                  -----\ntoken                {{tok}}\ntoken_duration       768h\ntoken_policies       [\"default\" \"ci\"]",
+      "secrets": {
+        "tok": {
+          "prefix": "hvs.",
+          "chars": "base64url",
+          "length": 91
+        }
+      }
+    },
+    {
+      "id": "less_common_providers_env",
+      "template": "DIGITALOCEAN_ACCESS_TOKEN={{do}}\nLINEAR_API_KEY={{lin}}\nNEW_RELIC_API_KEY={{nr}}\nDATABRICKS_TOKEN={{dbx}}",
+      "secrets": {
+        "do": {
+          "prefix": "dop_v1_",
+          "chars": "alnum",
+          "length": 64
+        },
+        "lin": {
+          "prefix": "lin_api_",
+          "chars": "alnum",
+          "length": 40
+        },
+        "nr": {
+          "prefix": "NRAK-",
+          "chars": "upper_digit",
+          "length": 27
+        },
+        "dbx": {
+          "prefix": "dapi",
+          "chars": "alnum",
+          "length": 32
+        }
+      }
+    },
+    {
+      "id": "shopify_header_verbose",
+      "template": "> GET /admin/api/2024-01/shop.json HTTP/2\n> Host: demo-shop.example.com\n> X-Shopify-Access-Token: {{tok}}\n> accept: */*",
+      "secrets": {
+        "tok": {
+          "prefix": "shpat_",
+          "chars": "alnum",
+          "length": 32
+        }
+      }
+    },
+    {
+      "id": "age_identity_file",
+      "template": "# created: 2024-02-10T12:00:41+01:00\n# public key: age1examplepublickeyonly\n{{key}}",
+      "secrets": {
+        "key": {
+          "prefix": "AGE-SECRET-KEY-1",
+          "chars": "upper_digit",
+          "length": 58
+        }
+      }
+    },
+    {
+      "id": "sendgrid_yaml",
+      "template": "mail:\n  provider: sendgrid\n  apiKey: {{a}}.{{b}}\n  from: noreply@example.com",
+      "secrets": {
+        "a": {
+          "prefix": "SG.",
+          "chars": "base64url",
+          "length": 22
+        },
+        "b": {
+          "chars": "base64url",
+          "length": 43
+        }
+      }
+    },
+    {
+      "id": "postgres_url_trace",
+      "template": "sqlalchemy.exc.OperationalError: could not translate host name in DSN postgresql+psycopg2://ledger:{{pw}}@db.staging.example.com:5432/ledger?sslmode=require",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 18
+        }
+      }
+    },
+    {
+      "id": "redis_url_no_user",
+      "template": "Error: connect ETIMEDOUT redis://:{{pw}}@cache.example.com:6379/0",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 32
+        }
+      }
+    },
+    {
+      "id": "mongodb_srv",
+      "template": "MongoServerSelectionError: failed to connect to mongodb+srv://app_rw:{{pw}}@cluster0.example.com/orders?retryWrites=true&w=majority",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 16
+        }
+      }
+    },
+    {
+      "id": "azure_storage_connection",
+      "template": "AzureWebJobsStorage=DefaultEndpointsProtocol=https;AccountName=stharborsync;AccountKey={{key}}==;EndpointSuffix=core.windows.net",
+      "secrets": {
+        "key": {
+          "chars": "base64",
+          "length": 86
+        }
+      }
+    },
+    {
+      "id": "ado_net_pwd",
+      "template": "Connection string: Server=tcp:sql01.example.com,1433;Database=Roster;User Id=roster_app;Pwd={{pw}};Encrypt=True;TrustServerCertificate=False",
+      "secrets": {
+        "pw": {
+          "chars": "alnum_",
+          "length": 20
+        }
+      }
+    },
+    {
+      "id": "jdbc_query_password",
+      "template": "org.flywaydb.core.internal.exception.FlywaySqlException: Unable to obtain connection from database (jdbc:mysql://db.example.com:3306/shop?user=flyway&password={{pw}}&useSSL=true)",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 14
+        }
+      }
+    },
+    {
+      "id": "s3_presigned_url",
+      "template": "HTTP request sent, awaiting response... 403 Forbidden\nURL: https://exports.s3.eu-west-1.amazonaws.com/2024/run.csv?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600&X-Amz-Signature={{sig}}&X-Amz-SignedHeaders=host",
+      "secrets": {
+        "sig": {
+          "chars": "alnum",
+          "length": 64
+        }
+      }
+    },
+    {
+      "id": "azure_sas_url",
+      "template": "azcopy copy ./dist \"https://stharborsync.blob.core.windows.net/web?sv=2022-11-02&ss=b&srt=co&sp=rwl&se=2024-12-31T00:00:00Z&sig={{sig}}%3D\" --recursive",
+      "secrets": {
+        "sig": {
+          "chars": "alnum",
+          "length": 43
+        }
+      }
+    },
+    {
+      "id": "oauth_redirect_fragment",
+      "template": "Opening http://localhost:8765/callback#access_token={{tok}}&token_type=bearer&expires_in=3600",
+      "secrets": {
+        "tok": {
+          "chars": "base64url",
+          "length": 64
+        }
+      }
+    },
+    {
+      "id": "pip_extra_index_url",
+      "template": "Looking in indexes: https://pypi.org/simple, https://build-bot:{{tok}}@pypi.example.com/simple",
+      "secrets": {
+        "tok": {
+          "chars": "alnum",
+          "length": 40
+        }
+      }
+    },
+    {
+      "id": "curl_basic_user_flag",
+      "template": "+ curl -sS -u jenkins:{{pw}} -X POST https://ci.example.com/job/deploy/build",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 34
+        }
+      }
+    },
+    {
+      "id": "mysql_attached_p",
+      "template": "$ mysqldump -h db.example.com -u backup -p{{pw}} shop > shop.sql",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 16
+        }
+      }
+    },
+    {
+      "id": "psql_pgpassword_prefix",
+      "template": "PGPASSWORD='{{pw}}' psql -h db.example.com -U ledger -c 'select 1'",
+      "secrets": {
+        "pw": {
+          "chars": "alnum_",
+          "length": 20
+        }
+      }
+    },
+    {
+      "id": "docker_login_p",
+      "template": "$ docker login registry.example.com -u ci -p {{pw}}\nWARNING! Using --password via the CLI is insecure. Use --password-stdin.\nLogin Succeeded",
+      "secrets": {
+        "pw": {
+          "prefix": "dckr_pat_",
+          "chars": "base64url",
+          "length": 27
+        }
+      }
+    },
+    {
+      "id": "sshpass_rsync",
+      "template": "/bin/sh -c sshpass -p {{pw}} rsync -az dist/ deploy@web01.example.com:/var/www/portal",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 12
+        }
+      }
+    },
+    {
+      "id": "helm_set_nested",
+      "template": "helm upgrade --install ledger ./chart --set image.tag=1.4.0 --set postgresql.auth.password={{pw}},replicas=2",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 24
+        }
+      }
+    },
+    {
+      "id": "openssl_passin",
+      "template": "openssl pkcs12 -in client.p12 -nodes -passin pass:{{pw}} -out client.pem",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 15
+        }
+      }
+    },
+    {
+      "id": "bearer_jwt_curl_verbose",
+      "template": "* Connected to api.example.com (203.0.113.20) port 443\n> GET /v1/me HTTP/1.1\n> Authorization: Bearer {{h}}.{{p}}.{{s}}\n< HTTP/1.1 401 Unauthorized",
+      "secrets": {
+        "h": {
+          "prefix": "eyJ",
+          "chars": "base64url",
+          "length": 33
+        },
+        "p": {
+          "prefix": "eyJ",
+          "chars": "base64url",
+          "length": 140
+        },
+        "s": {
+          "chars": "base64url",
+          "length": 43
+        }
+      }
+    },
+    {
+      "id": "basic_auth_header",
+      "template": "DEBUG:http.client:send: b'GET /rest/api/2/myself HTTP/1.1\\r\\nHost: jira.example.com\\r\\nAuthorization: Basic {{cred}}\\r\\n\\r\\n'",
+      "secrets": {
+        "cred": {
+          "chars": "base64",
+          "length": 48
+        }
+      }
+    },
+    {
+      "id": "session_cookie_header",
+      "template": "< HTTP/2 302\n< set-cookie: sessionid={{sid}}; Path=/; HttpOnly; Secure\n< location: /dashboard",
+      "secrets": {
+        "sid": {
+          "chars": "alnum",
+          "length": 32
+        }
+      }
+    },
+    {
+      "id": "rsa_private_key_block",
+      "template": "$ cat deploy.pem\n-----BEGIN RSA PRIVATE KEY-----\n{{l1}}\n{{l2}}\n{{l3}}\n{{l4}}==\n-----END RSA PRIVATE KEY-----",
+      "secrets": {
+        "l1": {
+          "prefix": "MIIEpAIBAAKCAQEA",
+          "chars": "base64",
+          "length": 48
+        },
+        "l2": {
+          "chars": "base64",
+          "length": 64
+        },
+        "l3": {
+          "chars": "base64",
+          "length": 64
+        },
+        "l4": {
+          "chars": "base64",
+          "length": 30
+        }
+      }
+    },
+    {
+      "id": "openssh_key_truncated_tail",
+      "template": "Load key \"id_ci\": error in libcrypto\n-----BEGIN OPENSSH PRIVATE KEY-----\n{{l1}}\n{{l2}}\n[output truncated]",
+      "secrets": {
+        "l1": {
+          "prefix": "b3BlbnNzaC1rZXktdjEA",
+          "chars": "base64",
+          "length": 50
+        },
+        "l2": {
+          "chars": "base64",
+          "length": 70
+        }
+      }
+    },
+    {
+      "id": "k8s_secret_yaml",
+      "template": "apiVersion: v1\nkind: Secret\nmetadata:\n  name: ledger-db\ntype: Opaque\ndata:\n  username: bGVkZ2Vy\n  password: {{pw}}=",
+      "secrets": {
+        "pw": {
+          "chars": "base64",
+          "length": 27
+        }
+      }
+    },
+    {
+      "id": "wp_config_define",
+      "template": "/var/www/html/wp-config.php:32:define( 'DB_PASSWORD', '{{pw}}' );",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 20
+        }
+      }
+    },
+    {
+      "id": "netrc_single_line",
+      "template": "$ cat ~/.netrc\nmachine git.example.com login nils password {{pw}}",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 22
+        }
+      }
+    },
+    {
+      "id": "new_password_prose",
+      "template": "User svc-export created.\nGenerated password for svc-export is {{pw}} and will not be shown again.",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 16
+        }
+      }
+    }
+  ],
+  "negative": [
+    "commit fa2613ac14eb8e33b5217e5ee8e592fd68aafe86\nAuthor: Mira Example <mira@example.com>\nDate:   Tue Mar 5 10:12:44 2024 +0100",
+    "digest: sha256:5501cb36c877daa952ac8e3ad2544199e1acd2c0313f8bbb36df3b5f7a40759f size: 1789",
+    "fb1487e0b2016de20512ac1cb29d92fca7d8602a5c2fec38f16f3b8806bddbe5  dist/harbor-sync-2.3.1.tar.gz",
+    "      \"integrity\": \"sha512-RyS2gdfvS+/fDFWHwOgcQeBj9oomEYdK7CbYa2FiZfRVXtu6P80caffUfChY5DbFe2Wb+LxYlWSnmC1x3rHxoW==\",",
+    "      \"resolved\": \"https://registry.npmjs.org/lodash.debounce/-/lodash.debounce-4.0.8.tgz\",",
+    "trace_id=f99872e258096c72a8b34a9183695a3c span_id=808350a1f8760e72 duration_ms=184 status=200",
+    "X-Request-Id: 3663d6a7-b9e6-418c-a2ec-a4f6d3a5380c",
+    "Removing intermediate container a8247884f024\n ---> 77e0913b683d\nSuccessfully built ff9c7fc45a1b",
+    "/usr/bin/ld: main.o: in function `main': undefined reference to `_ZN5orbit13TelemetrySink5writeENSt3__117basic_string_viewIcNS1_11char_traitsIcEEEE'",
+    "SyntaxError: Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON",
+    "src/parse.c:88:14: error: expected ';' before '}' token",
+    "ERROR: password authentication failed for user \"ledger\"",
+    "remote: Support for password authentication was removed on August 13, 2021.",
+    "[sudo] password for karl: ",
+    "  -p, --password string   Password\n      --password-stdin    Take the password from stdin\n  -u, --username string   Username",
+    "usage: harbor login [--token TOKEN] [--api-key API_KEY] [--secret-file PATH] host",
+    "export GITHUB_TOKEN=<your-token-here>",
+    "DATABASE_URL=postgres://USER:PASSWORD@HOST:PORT/DBNAME",
+    "echo \"$DEPLOY_TOKEN\" | docker login registry.example.com -u ci --password-stdin",
+    "password: ${{ secrets.REGISTRY_PASSWORD }}",
+    "Authorization: Bearer $TOKEN",
+    "api_key = os.environ[\"PAYMENTS_API_KEY\"]",
+    "tests/test_auth.py::test_password_reset_token_expires PASSED                 [ 42%]",
+    "tests/test_tokens.py::TestRefresh::test_secret_rotation[key=primary] FAILED",
+    "prompt_tokens=1812 completion_tokens=344 total_tokens=2156",
+    "Token indices sequence length is longer than the specified maximum sequence length for this model (731 > 512).",
+    "max_tokens: 4096\ntokenizer: cl100k_base\npad_token_id: 0",
+    "error: Missing required secret: STRIPE_SECRET_KEY is not set",
+    "The secret to fast builds: cache everything that does not change.",
+    "Error: API key not found. Set ANTHROPIC_API_KEY or run `harbor auth login`.",
+    "debug1: Offering public key: /home/nils/.ssh/id_ed25519 ED25519 SHA256:vXQQkMvX06EBkU9LkRh0eFqaknUkhiUpOQAtQWkA+kC",
+    "ssh-keygen: generating public/private ed25519 key pair.\nYour public key has been saved in /home/nils/.ssh/id_ed25519.pub",
+    "go: downloading golang.org/x/exp v0.0.0-20240222234643-814bf88cf225",
+    "github.com/cespare/xxhash/v2 v2.2.0 h1:cb8P4E4XX/ZbFL/XcH+aHzUW5RGq+cSOFSNV/gSrL3a=",
+    "-rw-r--r-- 1 root root 1704 Apr  9 11:47 /etc/ssl/private/api_key_rotation_policy.pdf",
+    "  File \"/opt/hostedtoolcache/Python/3.12.3/x64/lib/python3.12/site-packages/oauthlib/oauth2/rfc6749/tokens.py\", line 214, in __init__",
+    "cookie-parser@1.4.6 csrf-tokens@3.1.0 jsonwebtoken@9.0.2 password-validator@5.3.0",
+    "https://github.com/acme-labs/quarry/compare/c6738c6c3fa0b354f9203902b099a8cdbc5ec4a2...69f27c3f9510be5f743fcd3555d94789b259d938",
+    "https://docs.example.com/auth/access-tokens?tab=cli#rotate-a-token",
+    "webpack 5.91.0 compiled successfully\nasset main.db3daa1af16d4d853e3c.js 312 KiB [emitted] [immutable] [minimized] (name: main)",
+    "primary key (tenant_id, session_id), unique key uk_sessions_external (external_ref)",
+    "KeyError: 'access_token'",
+    "foreign key constraint fails (`shop`.`orders`, CONSTRAINT `fk_orders_customer_id` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`))",
+    "cache key: linux-node-20-1c2ffb4597b94ad89a662220f50ed1e9608ccd536b6c9fec1ac9297132ee68d4\nCache restored from key: linux-node-20-18723f47bdb12152bb1176fcbb9feecb23c06b1218a54a1c8a223382a83e935a",
+    "build id 01HV7Q3Z8K9M2N4P5R6S7T8V9W finished in 3m12s (region eu-west-1, runner pool-a7)"
+  ]
+}

@@ -1,0 +1,365 @@
+{
+  "_about": "Blind held-out corpus for secret redaction. positive: templates whose {{name}} placeholders are filled at run time with prefix plus length random characters from chars; every filled value must be hidden. negative: harmless output that must be left unchanged. No real or complete secret is stored here.",
+  "positive": [
+    {
+      "id": "gh_hosts_yml",
+      "template": "github.com:\n    user: nils-example\n    oauth_token: {{tok}}\n    git_protocol: https",
+      "secrets": {
+        "tok": {
+          "prefix": "gho_",
+          "chars": "alnum",
+          "length": 36
+        }
+      }
+    },
+    {
+      "id": "gitlab_ci_clone_url",
+      "template": "+ git clone https://gitlab-ci-token:{{tok}}@gitlab.example.com/web/portal.git\nCloning into 'portal'...",
+      "secrets": {
+        "tok": {
+          "chars": "base64url",
+          "length": 20
+        }
+      }
+    },
+    {
+      "id": "aws_configure_set",
+      "template": "  312  aws configure set aws_secret_access_key {{sec}} --profile staging\n  313  aws s3 ls",
+      "secrets": {
+        "sec": {
+          "chars": "base64",
+          "length": 40
+        }
+      }
+    },
+    {
+      "id": "slack_app_token_log",
+      "template": "slack_bolt.App: connecting in socket mode with {{tok}}",
+      "secrets": {
+        "tok": {
+          "prefix": "xapp-1-",
+          "chars": "alnum",
+          "length": 80
+        }
+      }
+    },
+    {
+      "id": "discord_bot_login",
+      "template": "client.login(\"{{a}}.{{b}}.{{c}}\")\n             ^\nError [TokenInvalid]: An invalid token was provided.",
+      "secrets": {
+        "a": {
+          "prefix": "MT",
+          "chars": "alnum",
+          "length": 24
+        },
+        "b": {
+          "prefix": "G",
+          "chars": "alnum",
+          "length": 5
+        },
+        "c": {
+          "chars": "base64url",
+          "length": 38
+        }
+      }
+    },
+    {
+      "id": "discord_webhook",
+      "template": "curl: (22) The requested URL returned error: 400\n+ curl -f -d @msg.json https://discord.com/api/webhooks/1190000000000000001/{{tok}}",
+      "secrets": {
+        "tok": {
+          "chars": "base64url",
+          "length": 68
+        }
+      }
+    },
+    {
+      "id": "twilio_env_dump",
+      "template": "TWILIO_ACCOUNT_SID=ACexample\nTWILIO_AUTH_TOKEN={{tok}}\nTZ=UTC",
+      "secrets": {
+        "tok": {
+          "chars": "alnum",
+          "length": 32
+        }
+      }
+    },
+    {
+      "id": "mailgun_curl_user",
+      "template": "curl -s --user 'api:{{key}}' https://api.mailgun.net/v3/mg.example.com/messages -F to=ops@example.com",
+      "secrets": {
+        "key": {
+          "prefix": "key-",
+          "chars": "alnum",
+          "length": 32
+        }
+      }
+    },
+    {
+      "id": "grafana_service_account",
+      "template": "level=error msg=\"provision failed\" url=https://grafana.example.com auth=\"Bearer {{tok}}\" status=403",
+      "secrets": {
+        "tok": {
+          "prefix": "glsa_",
+          "chars": "alnum",
+          "length": 41
+        }
+      }
+    },
+    {
+      "id": "cloudflare_global_key",
+      "template": "-H \"X-Auth-Email: ops@example.com\" -H \"X-Auth-Key: {{key}}\" -H \"Content-Type: application/json\"",
+      "secrets": {
+        "key": {
+          "chars": "alnum",
+          "length": 37
+        }
+      }
+    },
+    {
+      "id": "terraform_credentials",
+      "template": "{\n  \"credentials\": {\n    \"app.terraform.io\": {\n      \"token\": \"{{a}}.atlasv1.{{b}}\"\n    }\n  }\n}",
+      "secrets": {
+        "a": {
+          "chars": "alnum",
+          "length": 14
+        },
+        "b": {
+          "chars": "alnum",
+          "length": 67
+        }
+      }
+    },
+    {
+      "id": "rabbitmq_url",
+      "template": "kombu.exceptions.OperationalError: [Errno 111] Connection refused (broker amqp://worker:{{pw}}@mq.example.com:5672//)",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 20
+        }
+      }
+    },
+    {
+      "id": "smtp_url_encoded_user",
+      "template": "MAILER_DSN=smtps://noreply%40example.com:{{pw}}@smtp.example.com:465",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 16
+        }
+      }
+    },
+    {
+      "id": "pgpass_line",
+      "template": "$ cat ~/.pgpass\ndb.example.com:5432:ledger:ledger_ro:{{pw}}",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 24
+        }
+      }
+    },
+    {
+      "id": "odbc_braced_pwd",
+      "template": "pyodbc.InterfaceError: ('28000', 'Login failed') using DRIVER={ODBC Driver 18 for SQL Server};SERVER=sql01.example.com;UID=etl;PWD={{{pw}}};",
+      "secrets": {
+        "pw": {
+          "chars": "alnum_",
+          "length": 18
+        }
+      }
+    },
+    {
+      "id": "my_cnf_client",
+      "template": "[client]\nuser     = backup\npassword = {{pw}}\nhost     = db.example.com",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 18
+        }
+      }
+    },
+    {
+      "id": "ps_java_system_property",
+      "template": "app  4182  2.1  8.8 java -Xmx512m -Djavax.net.ssl.keyStorePassword={{pw}} -jar /opt/roster/roster.jar",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 14
+        }
+      }
+    },
+    {
+      "id": "ansible_vars_dump",
+      "template": "ok: [web01] => {\n    \"hostvars[inventory_hostname]\": {\n        \"ansible_become_password\": \"{{pw}}\",\n        \"ansible_user\": \"deploy\"\n    }\n}",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 16
+        }
+      }
+    },
+    {
+      "id": "docker_inspect_env",
+      "template": "            \"Env\": [\n                \"MINIO_ROOT_USER=minio\",\n                \"MINIO_ROOT_PASSWORD={{pw}}\",\n                \"PATH=/usr/local/bin:/usr/bin:/bin\"\n            ],",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 24
+        }
+      }
+    },
+    {
+      "id": "kubectl_from_literal",
+      "template": "kubectl create secret generic portal-session --from-literal=signing-key={{key}} -n staging",
+      "secrets": {
+        "key": {
+          "chars": "alnum",
+          "length": 48
+        }
+      }
+    },
+    {
+      "id": "terraform_plan_sensitive_diff",
+      "template": "  ~ resource \"example_db_user\" \"etl\" {\n      ~ password = \"{{old}}\" -> \"{{new}}\"\n        name     = \"etl\"\n    }",
+      "secrets": {
+        "old": {
+          "chars": "alnum",
+          "length": 20
+        },
+        "new": {
+          "chars": "alnum",
+          "length": 20
+        }
+      }
+    },
+    {
+      "id": "powershell_securestring",
+      "template": "PS C:\\> $sec = ConvertTo-SecureString '{{pw}}' -AsPlainText -Force",
+      "secrets": {
+        "pw": {
+          "chars": "alnum_",
+          "length": 17
+        }
+      }
+    },
+    {
+      "id": "htpasswd_batch",
+      "template": "$ htpasswd -bc /etc/nginx/.htpasswd admin {{pw}}\nAdding password for user admin",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 15
+        }
+      }
+    },
+    {
+      "id": "python_headers_repr",
+      "template": "DEBUG request headers={'accept': 'application/json', 'x-api-key': '{{key}}', 'user-agent': 'python-httpx/0.27.0'}",
+      "secrets": {
+        "key": {
+          "chars": "alnum",
+          "length": 40
+        }
+      }
+    },
+    {
+      "id": "oauth_refresh_json",
+      "template": "{\"token_type\":\"Bearer\",\"expires_in\":3599,\"refresh_token\":\"{{ref}}\",\"scope\":\"read\"}",
+      "secrets": {
+        "ref": {
+          "prefix": "1//0",
+          "chars": "base64url",
+          "length": 98
+        }
+      }
+    },
+    {
+      "id": "otpauth_uri",
+      "template": "Scan this code or open otpauth://totp/Portal:nils@example.com?secret={{sec}}&issuer=Portal",
+      "secrets": {
+        "sec": {
+          "chars": "upper_digit",
+          "length": 32
+        }
+      }
+    },
+    {
+      "id": "gcp_service_account_key",
+      "template": "  \"type\": \"service_account\",\n  \"private_key\": \"-----BEGIN PRIVATE KEY-----\\n{{a}}\\n{{b}}\\n-----END PRIVATE KEY-----\\n\",\n  \"client_email\": \"etl@example.iam.gserviceaccount.com\",",
+      "secrets": {
+        "a": {
+          "prefix": "MIIEvQIBADANBgkqhkiG9w0BAQEF",
+          "chars": "base64",
+          "length": 36
+        },
+        "b": {
+          "chars": "base64",
+          "length": 64
+        }
+      }
+    },
+    {
+      "id": "git_credential_fill",
+      "template": "protocol=https\nhost=git.example.com\nusername=nils\npassword={{pw}}",
+      "secrets": {
+        "pw": {
+          "chars": "alnum",
+          "length": 40
+        }
+      }
+    },
+    {
+      "id": "wireguard_conf",
+      "template": "[Interface]\nAddress = 10.8.0.2/32\nPrivateKey = {{key}}=\nDNS = 10.8.0.1",
+      "secrets": {
+        "key": {
+          "chars": "base64",
+          "length": 43
+        }
+      }
+    },
+    {
+      "id": "interactive_password_echo",
+      "template": "Username: svc-backup\nPassword: {{pw}}\nLogin incorrect",
+      "secrets": {
+        "pw": {
+          "chars": "lower",
+          "length": 14
+        }
+      }
+    }
+  ],
+  "negative": [
+    "HEAD is now at 2a925a3 Rotate signing keys nightly",
+    "index 627a830..34db7f6 100644\n--- a/src/token_bucket.rs\n+++ b/src/token_bucket.rs",
+    "ETag: \"217f54a72abbe3485794d0ba9349d48d\"\nLast-Modified: Wed, 10 Jan 2024 08:00:00 GMT",
+    "Pulled image registry.example.com/kiosk@sha256:1f01db99cf8983d35ffc5806f4b200bf4f3554000ae817d0ba988d6f63c04dea in 4.1s",
+    "pod/ledger-4ba280344-x7k2p   0/1   CrashLoopBackOff   6 (41s ago)   9m",
+    "checksum = \"b17c1010a2e3dd7b13c0032c85c727ac3e4366b45d89af18da43d4c7624bbf1c\"",
+    "Build fingerprint: 'google/oriole/oriole:14/UQ1A.240205.002/11224170:user/release-keys'",
+    "    --hash=sha256:45b3aca1365fe3e10200f7095870449693cccbbb13ef8d2acdf0f96edbe63f94 \\",
+    "cdn: <script src=\"https://cdn.example.com/app.js\" integrity=\"sha384-pGQOd1n5TwlCc2ZlQ7HIJCU8MxBPiGx2q+DP42WliSx7Uc5IDJCiN3O5nrh0atmQ\" crossorigin=\"anonymous\"></script>",
+    "thread 'main' panicked at 'called `Option::unwrap()` on a `None` value', src/auth/session_key.rs:88:31",
+    "  at _ZN4core9panicking5panic17h048359e76510bea8E",
+    "Enter passphrase for key '/home/kai/.ssh/id_ed25519': ",
+    "passwd: password updated successfully",
+    "Password must be at least 12 characters and contain a number.",
+    "fatal: could not read Password for 'https://nils@git.example.com': terminal prompts disabled",
+    "secret/data/ledger/db    v3    created 2024-02-10",
+    "secret \"portal-session\" created",
+    "NAME                TYPE     DATA   AGE\nledger-db           Opaque   2      14d\nregistry-pull       kubernetes.io/dockerconfigjson   1   90d",
+    "password = var.db_password",
+    "DB_PASSWORD=\nDB_HOST=localhost",
+    "  token: ${CI_JOB_TOKEN}",
+    "-Dspring.datasource.password=********",
+    "      + access_key = (sensitive value)",
+    "--token string   Bearer token for authentication to the API server",
+    "Lexer error: unknown token IDENT at 14:7, expected one of: COMMA, RPAREN",
+    "auth_test.go:57: expected token to be refreshed after 300s, got 0 refreshes",
+    "machine-id 2cc6696f60612c834fc156945eaf19fc boot-id a60fd391-5c30-4fae-afe9-8092b9b91deb",
+    "tokens/s: 48.21  prompt eval: 1312 tokens  eval: 256 tokens",
+    "/usr/share/doc/libsecret-1-0/changelog.Debian.gz",
+    "npm http fetch GET 200 https://registry.npmjs.org/@aws-sdk%2fcredential-provider-node 118ms (cache revalidated)"
+  ]
+}

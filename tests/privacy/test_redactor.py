@@ -199,6 +199,8 @@ class TestArgv:
             (["x", "--pass", "hunter"], "--pass [REDACTED_PASSWORD]"),
             (["x", "--password", "-hunter"], "--password [REDACTED_PASSWORD]"),
             (["curl", "-u", "bob:hunter"], "-u bob:[REDACTED_PASSWORD]"),
+            (["/usr/bin/mysql", "-phunter", "shop"], "-p[REDACTED_PASSWORD] shop"),
+            (["sudo", "sshpass", "-p", "hunter", "ssh"], "sshpass -p [REDACTED_PASSWORD] ssh"),
             (["x", "\x1b[1mAPI_TOKEN\x1b[0m=hunter\nsecond"], "API_TOKEN=[REDACTED_TOKEN] second"),
         ],
     )
@@ -214,6 +216,9 @@ class TestArgv:
             ("tool", "--max-tokens", "lots"),
             ("tool", "--token-file", "path"),
             ("docker", "run", "-u", "root", "image"),
+            ("docker", "run", "--name", "mysql", "-p3306:3306", "image"),
+            ("mkdir", "-parents", "x"),
+            ("sshpass", "-e", "ssh", "-p", "2222", "host"),
             ("tool", "--pass-through", "yes"),
         ],
     )

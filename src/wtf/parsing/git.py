@@ -41,7 +41,9 @@ _CONSEQUENCE = re.compile(
     r"|^Merge conflict in "
 )
 
-_REMOTE_ERROR = re.compile(r"^remote: (?:error|fatal):", re.IGNORECASE)
+_REMOTE_ERROR = re.compile(
+    r"^remote: (?:(?:error|fatal):|Permission to \S+ denied\b)", re.IGNORECASE
+)
 
 _CONTEXT_BEFORE = re.compile(r"^To \S+|^From \S+|^Auto-merging ")
 _CONTEXT_AFTER = re.compile(
