@@ -91,16 +91,23 @@ def test_timeout_and_missing_command() -> None:
 
 
 @needs_pty
-def test_piped_input_is_passed_on() -> None:
+@pytest.mark.parametrize(
+    ("script", "piped", "shown", "status"),
+    [
+        (PROMPT, b"alex\n", b"Hello alex", 4),
+        ("import sys; print(repr(sys.stdin.read()))", b"no newline", b"'no newline'", 0),
+    ],
+)
+def test_piped_input_is_passed_on(script: str, piped: bytes, shown: bytes, status: int) -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "wtf", "run", "--pty", "--", *py(PROMPT)],
-        input=b"alex",  # the line ends with the input, not with a newline
+        [sys.executable, "-m", "wtf", "run", "--pty", "--", *py(script)],
+        input=piped,
         capture_output=True,
         timeout=60,
         check=False,
     )
-    assert b"Hello alex" in result.stdout
-    assert result.returncode == 4
+    assert shown in result.stdout
+    assert result.returncode == status
 
 
 @needs_pty
