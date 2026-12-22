@@ -29,7 +29,7 @@ The sets were used in this order:
 
 1. Set 1 was run once, and its score recorded.
 2. The rules, parsers and redaction were changed to fix the gaps it showed.
-3. Set 2 was written, run once, and its score recorded (commit `c23456a`).
+3. Set 2 was written, run once, and its score recorded (commit `d1aa522`).
 4. The gaps set 2 showed were fixed too.
 
 **The first-run columns estimate accuracy on new failures. The "now" columns
