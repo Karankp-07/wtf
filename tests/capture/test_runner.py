@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import time
+import venv
 from pathlib import Path
 
 import pytest
@@ -190,6 +191,15 @@ def test_arguments_are_passed_literally() -> None:
     script = "import json, sys; print(json.dumps(sys.argv[1:]))"
     record = run_command([*py(script), *args], opts()).record
     assert json.loads(record.stdout_text) == args
+
+
+def test_program_comes_from_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Not from the folder of the Python that runs WTF, where Windows looks first."""
+    venv.create(tmp_path, with_pip=False)
+    programs = tmp_path / ("Scripts" if os.name == "nt" else "bin")
+    monkeypatch.setenv("PATH", str(programs), prepend=os.pathsep)
+    result = run_command(["python", "-c", "import sys; print(sys.prefix)"], opts())
+    assert os.path.samefile(result.record.stdout_text.strip(), tmp_path)
 
 
 def test_command_not_found() -> None:

@@ -3,6 +3,11 @@
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0.0, a
 minor version may change commands, settings or the JSON report.
 
+## Unreleased
+
+* On Windows, `wtf run` starts the program that `PATH` names. It could start the
+  Python that WTF itself runs on instead of a virtual environment's.
+
 ## 0.1.0 (2026-12-22)
 
 First release.

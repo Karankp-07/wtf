@@ -39,6 +39,7 @@ from __future__ import annotations
 import contextlib
 import os
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -258,6 +259,20 @@ def _stop(proc: subprocess.Popen[bytes], grace: float) -> None:
         proc.wait()
 
 
+def _find_program(name: str) -> str | None:
+    """The program to start, or None to let the system search `PATH`.
+
+    Windows looks beside our own Python before it looks in `PATH`, so `python`
+    would not be the one of the user's virtual environment.
+    """
+    if sys.platform != "win32":
+        return None
+    program = shutil.which(name)
+    if program is None or not program.lower().endswith((".exe", ".com")):
+        raise FileNotFoundError(name)
+    return program
+
+
 def _shell_name() -> str:
     return os.path.basename(os.environ.get("SHELL", ""))
 
@@ -311,6 +326,7 @@ def run_command(
     try:
         proc = subprocess.Popen(
             list(argv),
+            executable=_find_program(argv[0]),
             cwd=cwd,
             shell=False,
             close_fds=True,
