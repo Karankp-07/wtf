@@ -4,10 +4,10 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-WTF explains why a terminal command failed. Put `wtf run --` in front of a
-command: it runs as usual, and if it fails, WTF finds the lines that matter,
-names the likely cause and suggests a next step. With `--fix`, it can also try
-a fix you approve and check that the command now works.
+WTF explains why a terminal command failed. Put `wtf run --` in front of any
+command, in any language: it runs as usual, and if it fails, WTF finds the lines
+that matter, names the likely cause and suggests a next step. With `--fix`, it
+can also try a fix you approve and check that the command now works.
 
 Everything happens on your machine. There is no account, no telemetry and no
 cloud service.
@@ -23,6 +23,7 @@ cloud service.
 
 - [Features](#features)
 - [Example](#example)
+- [What it recognises](#what-it-recognises)
 - [Installation](#installation)
 - [Usage](#usage)
 - [Configuration](#configuration)
@@ -35,9 +36,8 @@ cloud service.
 
 ## Features
 
-- **Diagnosis with evidence.** 11 built-in rules cover Python, pip, npm, Git,
-  Docker, C and C++ builds, ports, permissions and missing commands. Every
-  diagnosis quotes the lines it is based on.
+- **Diagnosis with evidence.** [11 built-in rules](#what-it-recognises) name the
+  cause of common failures. Every diagnosis quotes the lines it is based on.
 - **Safe to put in front of a command.** Output is shown live, and WTF exits
   with the command's own status, so scripts keep working.
 - **Redaction first.** Likely passwords, tokens and keys are removed before
@@ -74,6 +74,25 @@ No command was executed automatically.
 
 The first five lines are the program's own output, passed through unchanged.
 The password is redacted in the report WTF builds from it.
+
+## What it recognises
+
+WTF is written in Python, but it runs and diagnoses any command. The built-in
+rules name the cause of these failures:
+
+| Area | Failures |
+|------|----------|
+| C and C++ | Missing header, undefined reference, missing library |
+| Git | Push rejected because the remote has new commits |
+| Docker | Failed build step |
+| npm | Dependencies that cannot be resolved |
+| Python and pip | Missing module, no matching release |
+| Any program | Port in use, permission denied, command not found |
+
+For any other failure, WTF still redacts the output and picks out the lines that
+look like errors. It then says that no rule matched, or asks a
+[local model](docs/configuration.md#local-model) if you enabled one.
+[rules.md](docs/rules.md) has the exact messages each rule matches.
 
 ## Installation
 
