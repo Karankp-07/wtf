@@ -12,6 +12,10 @@ a fix you approve and check that the command now works.
 Everything happens on your machine. There is no account, no telemetry and no
 cloud service.
 
+![A Python script fails on a missing package. WTF names the cause, runs an approved pip install, and confirms that the script now works.](docs/demo.gif)
+
+*A real session, with colours added and pauses shortened.*
+
 > **Status:** 0.1.0, alpha. Linux is the primary platform; Windows is supported
 > with [some limits](#limitations). See the [changelog](CHANGELOG.md).
 
