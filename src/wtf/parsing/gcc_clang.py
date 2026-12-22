@@ -17,11 +17,11 @@ from __future__ import annotations
 
 import re
 
-from wtf.parsing.base import LineMatch, Priority, SourceLocation
+from wtf.parsing.base import Priority
 
 _DIAGNOSTIC = re.compile(
-    r"^(?P<file>(?:[A-Za-z]:)?[^:\s][^:]*):(?P<line>\d+):(?:(?P<col>\d+):)? "
-    r"(?P<severity>fatal error|error|warning|note): (?P<message>.*)$"
+    r"^(?:[A-Za-z]:)?[^:\s][^:]*:\d+:(?:\d+:)? "
+    r"(?P<severity>fatal error|error|warning|note): "
 )
 _DRIVER = re.compile(
     r"^(?:\S*[/\\])?(?:gcc|g\+\+|cc|c\+\+|clang|clang\+\+|cc1|cc1plus)(?:-[\d.]+)?(?:\.exe)?: "
@@ -59,58 +59,49 @@ _CONTEXT_AFTER = re.compile(
 )
 
 
-def _location(match: re.Match[str]) -> SourceLocation:
-    column = match.group("col")
-    return SourceLocation(
-        file=match.group("file"),
-        line=int(match.group("line")),
-        column=int(column) if column else None,
-    )
-
-
 class GccClangParser:
     name = "gcc_clang"
 
-    def classify(self, line: str) -> LineMatch | None:
+    def classify(self, line: str) -> Priority | None:
         if m := _DIAGNOSTIC.match(line):
             severity = m.group("severity")
             if severity == "note":
                 return None  # notes are context for the error above them
             if severity == "fatal error":
-                return LineMatch(Priority.ROOT, "compiler_fatal_error", _location(m))
+                return Priority.ROOT
             if severity == "error":
-                return LineMatch(Priority.ERROR, "compiler_error", _location(m))
-            return LineMatch(Priority.WARNING, "compiler_warning", _location(m))
+                return Priority.ERROR
+            return Priority.WARNING
 
         if m := _DRIVER.match(line):
             message = m.group("message")
             if message.startswith("linker command failed"):
-                return LineMatch(Priority.GENERIC_ERROR, "linker_failed")
+                return Priority.GENERIC_ERROR
             if m.group("severity") == "warning":
-                return LineMatch(Priority.WARNING, "compiler_warning")
-            return LineMatch(Priority.ROOT, "compiler_driver_error")
+                return Priority.WARNING
+            return Priority.ROOT
 
         if _COLLECT2.match(line) or _MACOS_LD_SUMMARY.match(line):
-            return LineMatch(Priority.GENERIC_ERROR, "linker_failed")
+            return Priority.GENERIC_ERROR
 
         if _MACOS_UNDEFINED.match(line):
-            return LineMatch(Priority.ROOT, "linker_error")
+            return Priority.ROOT
 
         if (m := _LINKER.match(line)) and not _CONTEXT_BEFORE.match(line):
             message = m.group("message")
             if _LINKER_ROOT.search(message):
-                return LineMatch(Priority.ROOT, "linker_error")
+                return Priority.ROOT
             if message.startswith("warning:"):
-                return LineMatch(Priority.WARNING, "linker_warning")
+                return Priority.WARNING
             if message.startswith("error:"):
-                return LineMatch(Priority.ERROR, "linker_error")
+                return Priority.ERROR
 
         if "undefined reference to" in line:
             # Older binutils print "main.c:(.text+0x1e): undefined reference to `f'".
-            return LineMatch(Priority.ROOT, "linker_error")
+            return Priority.ROOT
 
         if _BUILD_TOOL.match(line):
-            return LineMatch(Priority.GENERIC_ERROR, "build_tool_failed")
+            return Priority.GENERIC_ERROR
 
         return None
 

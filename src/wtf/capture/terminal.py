@@ -43,9 +43,26 @@ def _take_terminal() -> None:
     fcntl.ioctl(_STDIN, termios.TIOCSCTTY, 0)
 
 
+def _accept_piped_text(terminal: int) -> None:
+    """Stop the terminal from treating bytes of a file or pipe as typed keys.
+
+    Echo would copy the input, passwords included, into the captured output.
+    Lines and Ctrl-D keep their meaning, because the end of input needs them.
+    """
+    iflag, oflag, cflag, lflag, ispeed, ospeed, keys = termios.tcgetattr(terminal)
+    iflag &= ~(termios.ICRNL | termios.IXON)
+    lflag &= ~(termios.ECHO | termios.ISIG | termios.IEXTEN)
+    disabled = os.fpathconf(terminal, "PC_VDISABLE").to_bytes(1, "little")
+    keys[termios.VERASE] = keys[termios.VKILL] = disabled
+    settings = [iflag, oflag, cflag, lflag, ispeed, ospeed, keys]
+    termios.tcsetattr(terminal, termios.TCSANOW, settings)
+
+
 class PseudoTerminal:
     def __init__(self) -> None:
         self.master, self._slave = os.openpty()
+        if not os.isatty(_STDIN):
+            _accept_piped_text(self._slave)
         self._user_settings: list[Any] | None = None
         self._previous_handler: Any = None
         self._handles_resize = False

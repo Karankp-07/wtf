@@ -35,6 +35,7 @@ class Bench:
         self.said: list[str] = []
         self.fixer = Fixer(
             run=self._run,
+            rerun=self._run,
             say=self.said.append,
             confirm=self._confirm,
             redactor=Redactor(),

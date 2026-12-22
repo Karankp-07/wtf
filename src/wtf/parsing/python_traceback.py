@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from wtf.parsing.base import LineMatch, Priority, SourceLocation
+from wtf.parsing.base import Priority
 
 _EXCEPTION_NAME = r"(?:[A-Za-z_]\w*\.)*[A-Z]\w*(?:Error|Exception|Exit|Interrupt|Fault|Failure)"
 
@@ -20,7 +20,7 @@ _EXCEPTION = re.compile(rf"^{_EXCEPTION_NAME}(?::\s.*|:)?$")
 # pytest prints failing assertions and errors as `E   AssertionError: ...`.
 _PYTEST_ERROR = re.compile(rf"^E\s+{_EXCEPTION_NAME}\b")
 # `app.py:3: DeprecationWarning: x` from the warnings module.
-_WARNING = re.compile(r"^(?P<file>.+?):(?P<line>\d+): (?P<category>\w*Warning): ")
+_WARNING = re.compile(r"^.+?:\d+: \w*Warning: ")
 
 _CONTEXT_BEFORE = re.compile(
     r"^Traceback \(most recent call last\):$"
@@ -36,14 +36,13 @@ _CONTEXT_AFTER = re.compile(r"^E\s")
 class PythonTracebackParser:
     name = "python"
 
-    def classify(self, line: str) -> LineMatch | None:
+    def classify(self, line: str) -> Priority | None:
         if _EXCEPTION.match(line):
-            return LineMatch(Priority.ROOT, "python_exception")
+            return Priority.ROOT
         if _PYTEST_ERROR.match(line):
-            return LineMatch(Priority.ERROR, "pytest_error")
-        if m := _WARNING.match(line):
-            location = SourceLocation(m.group("file"), int(m.group("line")))
-            return LineMatch(Priority.WARNING, "python_warning", location)
+            return Priority.ERROR
+        if _WARNING.match(line):
+            return Priority.WARNING
         return None
 
     def is_context_before(self, line: str) -> bool:

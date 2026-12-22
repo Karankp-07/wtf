@@ -9,29 +9,21 @@ from __future__ import annotations
 
 import re
 
-from wtf.parsing.base import LineMatch, Priority
+from wtf.parsing.base import Priority
 
 # The specific failure: these name what went wrong.
-_ROOT = [
-    (re.compile(r"^\s*! \[(?:remote )?rejected\]"), "git_push_rejected"),
-    (re.compile(r"^CONFLICT \([^)]*\): "), "git_merge_conflict"),
-    (
-        re.compile(r"^\S+: Permission denied \((?:publickey|password|keyboard-interactive)"),
-        "git_auth",
-    ),
-    (re.compile(r"^fatal: (?!Could not read from remote repository)"), "git_fatal"),
-    (
-        re.compile(
-            r"^error: (?:Your local changes to the following files would be overwritten"
-            r"|The following untracked working tree files would be overwritten"
-            r"|pathspec '.*' did not match"
-            r"|src refspec .* does not match any"
-            r"|cannot lock ref"
-            r"|you need to resolve your current index first)"
-        ),
-        "git_error",
-    ),
-]
+_ROOT = re.compile(
+    r"^\s*! \[(?:remote )?rejected\]"
+    r"|^CONFLICT \([^)]*\): "
+    r"|^\S+: Permission denied \((?:publickey|password|keyboard-interactive)"
+    r"|^fatal: (?!Could not read from remote repository)"
+    r"|^error: (?:Your local changes to the following files would be overwritten"
+    r"|The following untracked working tree files would be overwritten"
+    r"|pathspec '.*' did not match"
+    r"|src refspec .* does not match any"
+    r"|cannot lock ref"
+    r"|you need to resolve your current index first)"
+)
 
 # Consequences: they confirm a failure but do not explain it.
 _CONSEQUENCE = re.compile(
@@ -59,14 +51,13 @@ _CONTEXT_AFTER = re.compile(
 class GitParser:
     name = "git"
 
-    def classify(self, line: str) -> LineMatch | None:
-        for pattern, kind in _ROOT:
-            if pattern.match(line):
-                return LineMatch(Priority.ROOT, kind)
+    def classify(self, line: str) -> Priority | None:
+        if _ROOT.match(line):
+            return Priority.ROOT
         if _REMOTE_ERROR.match(line):
-            return LineMatch(Priority.ERROR, "git_remote_error")
+            return Priority.ERROR
         if _CONSEQUENCE.match(line):
-            return LineMatch(Priority.GENERIC_ERROR, "git_failed")
+            return Priority.GENERIC_ERROR
         return None
 
     def is_context_before(self, line: str) -> bool:

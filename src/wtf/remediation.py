@@ -80,12 +80,14 @@ class Fixer:
         self,
         *,
         run: Callable[[Sequence[str]], RunResult],
+        rerun: Callable[[Sequence[str]], RunResult],
         say: Callable[[str], None],
         confirm: Callable[[str], bool],
         redactor: Redactor,
         assume_yes: bool,
     ) -> None:
         self._run = run
+        self._rerun = rerun
         self._say = say
         self._confirm = confirm
         self._redactor = redactor
@@ -140,5 +142,5 @@ class Fixer:
         if read_only:
             detail = "a read-only command cannot fix the failure"
             return finish(VerificationStatus.NOT_RUN, detail), None
-        rerun = self._run(original)
+        rerun = self._rerun(original)
         return finish(*_verify(rerun)), rerun

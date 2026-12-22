@@ -68,9 +68,6 @@ class RedactionResult:
     text: str
     findings: tuple[RedactionFinding, ...] = field(default_factory=tuple)
 
-    def counts(self) -> dict[str, int]:
-        return dict(Counter(finding.label for finding in self.findings))
-
 
 def summarize(findings: Sequence[RedactionFinding]) -> str:
     """One line for the user, for example 'redacted 2 likely secrets (PASSWORD x2)'."""

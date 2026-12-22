@@ -53,13 +53,6 @@ class TestExecutionRecord:
 
 
 class TestDiagnosticContext:
-    def test_reduction_ratio(self) -> None:
-        ctx = DiagnosticContext("mem:1", "x", ("x",), "fallback", False, 1000, 250)
-        assert ctx.reduction_ratio == pytest.approx(0.75)
-
-    def test_reduction_ratio_of_empty_input_is_zero(self) -> None:
-        assert DiagnosticContext("mem:1", "", (), "fallback").reduction_ratio == 0.0
-
     @pytest.mark.parametrize(("original", "reduced"), [(-1, 5), (10, -1)])
     def test_rejects_negative_byte_counts(self, original: int, reduced: int) -> None:
         with pytest.raises(ValidationError):

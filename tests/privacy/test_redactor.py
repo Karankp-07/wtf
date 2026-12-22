@@ -27,10 +27,9 @@ class TestFindings:
             len(secret),
         )
 
-    def test_counts_and_summary(self) -> None:
+    def test_summary(self) -> None:
         text = f"PASSWORD=abc12345 other_password=xyz98765 {github_token()}"
         result = redactor.redact(text)
-        assert result.counts() == {"PASSWORD": 2, "GITHUB_TOKEN": 1}
         assert summarize(result.findings) == (
             "redacted 3 likely secrets (GITHUB_TOKEN x1, PASSWORD x2)"
         )
@@ -96,8 +95,13 @@ class TestBehaviour:
         start = time.perf_counter()
         result = redactor.redact(text)
         elapsed = time.perf_counter() - start
-        assert result.counts() == {"PASSWORD": 1}
+        assert [finding.label for finding in result.findings] == ["PASSWORD"]
         assert elapsed < 5.0, f"redaction took {elapsed:.1f}s"
+
+    def test_long_option_cluster_is_fast(self) -> None:
+        start = time.perf_counter()
+        redactor.redact("htpasswd -" + "b" * 200_000)
+        assert time.perf_counter() - start < 5.0
 
     def test_unfinished_certificates_are_fast(self) -> None:
         text = "-----BEGIN CERTIFICATE-----\n" * 20_000

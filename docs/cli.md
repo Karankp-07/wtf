@@ -60,8 +60,13 @@ Some programs only ask questions, draw a screen or use colours when they talk
 to a terminal. `wtf run --pty -- COMMAND` gives the command a pseudo-terminal:
 
 * Keys are passed on as typed, so Ctrl-C and Ctrl-D reach the command from its
-  own terminal. Input that is piped into WTF is passed on too, and the command
-  may echo it, as a terminal does.
+  own terminal.
+* Text piped into WTF is passed on without being echoed, in lines of up to 4095
+  bytes; a Ctrl-D byte ends it. After the end, Ctrl-D is repeated for as long as
+  the command runs. Most password prompts discard waiting input, so they
+  cannot be answered through a pipe.
+* A fix tried with `--fix` runs without a terminal; only the original command
+  gets one.
 * The command's terminal has the size of yours and follows it when it changes.
 * stdout and stderr arrive as one stream. It is recorded as stdout and shown
   on WTF's stdout.
@@ -73,9 +78,11 @@ terminal program is tested. Linux only; Windows has no `--pty`.
 
 ### Signals
 
-* **Ctrl-C** reaches the command directly from the terminal, or as a typed key
-  with `--pty`. WTF keeps waiting so it can report the real result. Press
-  Ctrl-C a second time to send the command SIGTERM, and a third time to kill it.
+* **Ctrl-C** reaches the command directly from the terminal. WTF keeps waiting
+  so it can report the real result. Press Ctrl-C a second time to send the
+  command SIGTERM, and a third time to kill it.
+* **Ctrl-C with `--pty`** is only a key passed to the command, however often it
+  is pressed. To stop a command that ignores it, send SIGTERM to WTF.
 * **SIGTERM and SIGHUP** sent to WTF are passed on to the command.
 * **Timeout** sends SIGTERM, waits 3 seconds, then kills the command.
 
@@ -85,6 +92,8 @@ terminal program is tested. Linux only; Windows has no `--pty`.
   background may keep running.
 * If a background process keeps the output pipe open after the command
   exits, WTF waits 2 seconds, then reports that the output may be incomplete.
+* When nobody reads WTF's output any more, as in `wtf run -- yes | head -1`, the
+  command's own output is closed too, so it ends as it would without WTF.
 * On Windows, `.cmd` and `.bat` commands such as `npm` are not found by name,
   and signal handling is limited. WTF targets Linux first.
 

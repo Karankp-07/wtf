@@ -130,24 +130,31 @@ def _value_span(match: re.Match[str], label: str, group: str = "value") -> Span 
 # "Bearer <value>" anywhere; the value must contain a digit so prose such as
 # "Bearer authentication is required" is left alone.
 _BEARER = re.compile(r"(?i)\bbearer\s+(?P<value>(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{12,})")
+# Headers printed by a program are often quoted: `'Cookie': 'sid=...'`.
+_QUOTE = r"(?:\\?['\"])?"
 # Other schemes only inside an Authorization header.
 _AUTH_SCHEME = re.compile(
-    r"(?i)(?:proxy-)?authorization\s*[:=]\s*(?P<scheme>basic|token|bot|digest)\s+"
+    rf"(?i)(?:proxy-)?authorization{_QUOTE}\s*[:=]\s*{_QUOTE}(?P<scheme>basic|token|bot|digest)\s+"
     r"(?P<value>[^\s'\"\\]+)"
 )
 _HEADER = re.compile(
     r"(?i)(?<![\w-])(?P<name>x-api-key|api-key|x-auth-token|private-token|x-access-token"
-    r"|cookie|set-cookie)\s*:\s*(?P<value>[^\n'\"]+)"
+    rf"|cookie|set-cookie){_QUOTE}\s*:\s*(?P<quote>{_QUOTE})(?P<value>[^\n'\"]+)"
 )
 _URL_CREDENTIALS = re.compile(
-    r"(?i)\b[a-z][a-z0-9+.-]{0,20}://[^/\s:@'\"]{1,128}:(?P<value>[^/\s@'\"]{1,256})@"
+    r"(?i)\b[a-z][a-z0-9+.-]{0,20}://[^/\s:@'\"]{0,128}:"
+    # An @ inside the password should be encoded, but often is not.
+    r"(?P<value>[^/\s@'\"]{1,256}(?:@[^/\s@'\"?#,]{1,256}){0,3})@"
 )
 # A command line flag that takes a secret, such as --password or --api-key.
 _SECRET_FLAG = (
     r"--?(?:[\w-]{1,30}-)?(?:pass(?![\w-])|password|passwd|token|secret|api-key|apikey|access-key|auth-token|client-secret)"
     r"[\w-]{0,30}"
 )
-_FLAG = re.compile(rf"(?i)(?<![\w-])(?P<name>{_SECRET_FLAG})[^\S\n]+(?P<value>(?!-)[^\s'\"\])]+)")
+_FLAG = re.compile(
+    rf"(?i)(?<![\w-])(?P<name>{_SECRET_FLAG})[^\S\n]+"
+    r"(?:(?P<quote>['\"])(?P<quoted>[^\n]{1,512}?)(?P=quote)|(?P<value>(?!-)[^\s'\"\])]+))"
+)
 _FLAG_NOT_A_VALUE = re.compile(r"(?i)-(?:file|path|env|stdin|command|helper|from|name|id)$")
 _METAVAR = re.compile(r"^(?:[A-Z][A-Z0-9_]*|string|value)$")
 # The password in a documented URL format, `scheme://USER:PASSWORD@HOST`.
@@ -182,7 +189,8 @@ _NOTATIONS: list[tuple[str, re.Pattern[str]]] = [
         # `htpasswd -b FILE USER SECRET`, also as -bc and similar
         (
             "PASSWORD",
-            r"\bhtpasswd[ \t]+-[a-z]*b[a-z]*[ \t]+\S+[ \t]+\S+[ \t]+['\"]?(?P<value>[^\s'\"]+)",
+            r"\bhtpasswd[ \t]+-[a-z]{0,10}b[a-z]{0,10}[ \t]+\S+[ \t]+\S+[ \t]+['\"]?"
+            r"(?P<value>[^\s'\"]+)",
         ),
         # PowerShell
         (
@@ -233,7 +241,7 @@ _NEXT_LINE = r"[^\S\n]*\n[^\S\n]*(?=['\"]|(?=[^\s=:]{0,200}\d)[^\s=:]{1,200}[^\S
 _ASSIGNMENT_TAIL = re.compile(
     r"(?P<name_quote>['\"]?)[^\S\n]*(?P<sep>:=|=>|=|:)"
     rf"(?:{_NEXT_LINE}|[^\S\n]*)"
-    r"(?:(?P<quote>['\"])(?P<quoted>[^'\"\n]{0,512})(?P=quote)"
+    r"(?:(?P<quote>['\"])(?P<quoted>(?:(?!(?P=quote))[^\n]){0,512})(?P=quote)"
     r"|(?P<value><[^>\s]{0,100}>|[^\s'\",;&)}\]>]{1,512}))"
 )
 
@@ -317,6 +325,9 @@ def context(text: str) -> Iterator[Span]:
             yield span
     for match in _HEADER.finditer(text):
         name = match.group("name").lower()
+        # `"cookie": "^1.0.0"` is a dependency; a real cookie has a name and a value.
+        if "cookie" in name and match.group("quote") and "=" not in match.group("value"):
+            continue
         label = "COOKIE" if "cookie" in name else "API_KEY" if "key" in name else "TOKEN"
         if span := _value_span(match, label):
             yield span
@@ -334,9 +345,10 @@ def context(text: str) -> Iterator[Span]:
             yield span
     for match in _FLAG.finditer(text):
         name = match.group("name")
-        if not is_secret_flag(name) or _METAVAR.match(match.group("value")):
+        group = "quoted" if match.group("quote") else "value"
+        if not is_secret_flag(name) or _METAVAR.match(match.group(group)):
             continue
-        if span := _value_span(match, label_for_name(name)):
+        if span := _value_span(match, label_for_name(name), group):
             yield span
     yield from assignments(text)
 

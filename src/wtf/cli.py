@@ -235,6 +235,11 @@ def _flush_or_discard(stream: TextIO) -> None:
 
 
 def entrypoint() -> None:
+    # Python has no stream for a descriptor that was closed, as with `2>&-`.
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w")  # noqa: SIM115
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w")  # noqa: SIM115
     # Text may contain characters that a stream's encoding cannot represent.
     # Escaping them is better than failing and losing the command's exit status.
     for stream in (sys.stdin, sys.stdout, sys.stderr):
@@ -243,5 +248,7 @@ def entrypoint() -> None:
     status = int(run_guarded())
     for stream in (sys.stdout, sys.stderr):
         _flush_or_discard(stream)
-    # Windows statuses are unsigned; sys.exit needs the same 32 bits as a signed number.
-    sys.exit(status - (1 << 32) if status >= 1 << 31 else status)
+    # A background process may still be writing, with a thread copying its output. A
+    # normal exit can abort on that thread's lock and lose the status.
+    # Windows statuses are unsigned; os._exit needs the same 32 bits as a signed number.
+    os._exit(status - (1 << 32) if status >= 1 << 31 else status)

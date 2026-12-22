@@ -1,7 +1,7 @@
 import pytest
 
 from wtf.parsing import reduce_log
-from wtf.parsing.base import Priority, SourceLocation
+from wtf.parsing.base import Priority
 from wtf.parsing.fallback import FallbackParser
 from wtf.parsing.gcc_clang import GccClangParser
 from wtf.parsing.git import GitParser
@@ -13,40 +13,32 @@ fallback = FallbackParser()
 
 class TestGccClang:
     @pytest.mark.parametrize(
-        ("line", "priority", "location"),
+        ("line", "priority"),
         [
             (
                 "src/a.c:12:5: error: expected ';' before '}' token",
                 Priority.ERROR,
-                SourceLocation("src/a.c", 12, 5),
             ),
             (
                 "include/app.h:1:10: fatal error: x.h: No such file or directory",
                 Priority.ROOT,
-                SourceLocation("include/app.h", 1, 10),
             ),
             (
                 "lib/b.c:7: error: old style without column",
                 Priority.ERROR,
-                SourceLocation("lib/b.c", 7),
             ),
             (
                 "C:\\work\\src\\a.c:3:1: warning: unused [-Wunused]",
                 Priority.WARNING,
-                SourceLocation("C:\\work\\src\\a.c", 3, 1),
             ),
             (
                 "my dir/file name.c:9:2: error: spaces in path",
                 Priority.ERROR,
-                SourceLocation("my dir/file name.c", 9, 2),
             ),
         ],
     )
-    def test_diagnostics(self, line: str, priority: Priority, location: SourceLocation) -> None:
-        match = gcc.classify(line)
-        assert match is not None
-        assert match.priority == priority
-        assert match.location == location
+    def test_diagnostics(self, line: str, priority: Priority) -> None:
+        assert gcc.classify(line) is priority
 
     @pytest.mark.parametrize(
         ("line", "priority"),
@@ -72,9 +64,7 @@ class TestGccClang:
         ],
     )
     def test_driver_linker_and_build_tool_lines(self, line: str, priority: Priority) -> None:
-        match = gcc.classify(line)
-        assert match is not None
-        assert match.priority == priority
+        assert gcc.classify(line) is priority
 
     @pytest.mark.parametrize(
         "line",
@@ -138,15 +128,11 @@ class TestFallback:
         ],
     )
     def test_errors(self, line: str) -> None:
-        match = fallback.classify(line)
-        assert match is not None
-        assert match.priority == Priority.GENERIC_ERROR
+        assert fallback.classify(line) is Priority.GENERIC_ERROR
 
     @pytest.mark.parametrize("line", ["warning: deprecated", "npm WARN old lockfile", "W: no key"])
     def test_warnings(self, line: str) -> None:
-        match = fallback.classify(line)
-        assert match is not None
-        assert match.priority == Priority.WARNING
+        assert fallback.classify(line) is Priority.WARNING
 
     @pytest.mark.parametrize(
         "line",
@@ -181,20 +167,16 @@ class TestPython:
         ],
     )
     def test_exception_lines_are_root_causes(self, line: str) -> None:
-        match = self.python.classify(line)
-        assert match is not None
-        assert match.priority == Priority.ROOT
+        assert self.python.classify(line) is Priority.ROOT
 
     def test_pytest_error_line(self) -> None:
-        match = self.python.classify("E       AssertionError: assert 1 == 2")
-        assert match is not None
-        assert match.priority == Priority.ERROR
+        assert self.python.classify("E       AssertionError: assert 1 == 2") is Priority.ERROR
 
-    def test_warning_has_location(self) -> None:
-        match = self.python.classify("app/main.py:7: DeprecationWarning: use new_api()")
-        assert match is not None
-        assert match.priority == Priority.WARNING
-        assert match.location == SourceLocation("app/main.py", 7)
+    def test_warning_line(self) -> None:
+        assert (
+            self.python.classify("app/main.py:7: DeprecationWarning: use new_api()")
+            is Priority.WARNING
+        )
 
     @pytest.mark.parametrize(
         "line",
@@ -228,27 +210,21 @@ class TestGit:
     git = GitParser()
 
     @pytest.mark.parametrize(
-        ("line", "kind"),
+        "line",
         [
-            (" ! [rejected]        main -> main (non-fast-forward)", "git_push_rejected"),
-            (" ! [remote rejected] main -> main (pre-receive hook declined)", "git_push_rejected"),
-            ("CONFLICT (content): Merge conflict in src/a.py", "git_merge_conflict"),
-            ("CONFLICT (modify/delete): b.txt deleted in HEAD", "git_merge_conflict"),
-            ("git@github.com: Permission denied (publickey).", "git_auth"),
-            ("fatal: not a git repository (or any of the parent directories): .git", "git_fatal"),
-            ("error: pathspec 'feature' did not match any file(s) known to git", "git_error"),
-            ("error: src refspec main does not match any", "git_error"),
-            (
-                "error: Your local changes to the following files would be overwritten by merge:",
-                "git_error",
-            ),
+            " ! [rejected]        main -> main (non-fast-forward)",
+            " ! [remote rejected] main -> main (pre-receive hook declined)",
+            "CONFLICT (content): Merge conflict in src/a.py",
+            "CONFLICT (modify/delete): b.txt deleted in HEAD",
+            "git@github.com: Permission denied (publickey).",
+            "fatal: not a git repository (or any of the parent directories): .git",
+            "error: pathspec 'feature' did not match any file(s) known to git",
+            "error: src refspec main does not match any",
+            "error: Your local changes to the following files would be overwritten by merge:",
         ],
     )
-    def test_root_causes(self, line: str, kind: str) -> None:
-        match = self.git.classify(line)
-        assert match is not None
-        assert match.priority == Priority.ROOT
-        assert match.kind == kind
+    def test_root_causes(self, line: str) -> None:
+        assert self.git.classify(line) is Priority.ROOT
 
     @pytest.mark.parametrize(
         "line",
@@ -259,14 +235,13 @@ class TestGit:
         ],
     )
     def test_consequences(self, line: str) -> None:
-        match = self.git.classify(line)
-        assert match is not None
-        assert match.priority == Priority.GENERIC_ERROR
+        assert self.git.classify(line) is Priority.GENERIC_ERROR
 
     def test_remote_error(self) -> None:
-        match = self.git.classify("remote: error: GH006: Protected branch update failed")
-        assert match is not None
-        assert match.priority == Priority.ERROR
+        assert (
+            self.git.classify("remote: error: GH006: Protected branch update failed")
+            is Priority.ERROR
+        )
 
     @pytest.mark.parametrize(
         "line",
@@ -290,6 +265,6 @@ def test_cargo_error_log_is_not_claimed_by_git() -> None:
         "error[E0425]: cannot find value `x` in this scope\n"
         "error: could not compile `app` due to 1 previous error\n"
     )
-    context = reduce_log(text).context
+    context = reduce_log(text)
     assert context.parser_name == "fallback"
     assert "error[E0425]: cannot find value `x` in this scope" in context.evidence_lines

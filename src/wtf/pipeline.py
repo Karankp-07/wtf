@@ -106,7 +106,7 @@ class Analyser:
             reference=source,
             source_truncated=truncated,
             original_bytes=original_bytes,
-        ).context
+        )
         diagnoses: tuple[Diagnosis, ...] = ()
         model_note = ""
         if exit_status != ExitCode.SUCCESS:

@@ -127,6 +127,8 @@ such as `{{s}}` with a description (prefix, alphabet, length), and
   stands alone there and has a digit. After a flag, it is not recognised.
 * Redaction applies to WTF's report and everything derived from it. The
   command's own live output is shown on your terminal unchanged.
+* An unquoted value ends at `;` or `&`, which separate fields in connection
+  strings and URLs, so the rest of a password containing one is kept.
 * When output is truncated, a secret at the cut can lose the part that makes
   it recognisable.
 * A secret split across lines, or encoded (base64 of a token, URL-encoded),

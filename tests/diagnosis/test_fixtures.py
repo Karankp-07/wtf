@@ -21,7 +21,7 @@ RULES = load_builtin_rules()
 @pytest.mark.parametrize("name", sorted(MANIFEST))
 def test_fixture_diagnosis(name: str) -> None:
     spec = MANIFEST[name]
-    context = reduce_log((LOGS / name).read_text("utf-8")).context
+    context = reduce_log((LOGS / name).read_text("utf-8"))
     diagnoses = diagnose(context, RULES)
     if spec["rule"] is None:
         assert diagnoses == ()

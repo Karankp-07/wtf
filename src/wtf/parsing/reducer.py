@@ -24,12 +24,12 @@ from __future__ import annotations
 import itertools
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from wtf.core.errors import ValidationError
 from wtf.core.models import DiagnosticContext
 from wtf.core.text import cap_line, split_lines
-from wtf.parsing.base import Finding, LineMatch, Parser, Priority
+from wtf.parsing.base import Parser, Priority
 from wtf.parsing.fallback import FallbackParser
 from wtf.parsing.gcc_clang import GccClangParser
 from wtf.parsing.git import GitParser
@@ -57,15 +57,6 @@ _FALLBACK = FallbackParser()
 _DIGITS = re.compile(r"\d+")
 
 
-@dataclass(frozen=True, slots=True)
-class Reduction:
-    context: DiagnosticContext
-    # Every finding in the output, including ones left out of the reduced text.
-    findings: tuple[Finding, ...] = field(default_factory=tuple)
-    omitted_errors: int = 0
-    omitted_warnings: int = 0
-
-
 @dataclass(slots=True)
 class _Entry:
     """One line of the collapsed output, or a marker standing for several lines."""
@@ -74,18 +65,18 @@ class _Entry:
     text: str
     raw_count: int = 1
     repeat: int = 1
-    match: LineMatch | None = None
+    match: Priority | None = None
 
 
 def _choose_parser(
     lines: Sequence[str], parsers: Sequence[Parser]
-) -> tuple[Parser | None, list[LineMatch | None]]:
+) -> tuple[Parser | None, list[Priority | None]]:
     """The parser matching the most lines, with its match for each line.
 
     The matches are returned so that lines are not classified a second time.
     """
     best: Parser | None = None
-    best_matches: list[LineMatch | None] = [None] * len(lines)
+    best_matches: list[Priority | None] = [None] * len(lines)
     best_score = 0
     for parser in parsers:
         matches = [parser.classify(line) for line in lines]
@@ -95,7 +86,7 @@ def _choose_parser(
     return best, best_matches
 
 
-def _classify(line: str, parser: Parser | None, specific: LineMatch | None) -> LineMatch | None:
+def _classify(line: str, parser: Parser | None, specific: Priority | None) -> Priority | None:
     """Final match for a line: the chosen parser's, else the fallback's."""
     if specific is not None:
         return specific
@@ -104,7 +95,7 @@ def _classify(line: str, parser: Parser | None, specific: LineMatch | None) -> L
     return _FALLBACK.classify(line)
 
 
-def _collapse(lines: Sequence[str], matches: Sequence[LineMatch | None]) -> list[_Entry]:
+def _collapse(lines: Sequence[str], matches: Sequence[Priority | None]) -> list[_Entry]:
     entries: list[_Entry] = []
     i, n = 0, len(lines)
     while i < n:
@@ -171,7 +162,7 @@ def _render(entries: Sequence[_Entry], selected: set[int]) -> str:
 
 
 def _size(entries: Sequence[_Entry], selected: set[int]) -> int:
-    return len(_render(entries, selected).encode("utf-8"))
+    return len(_render(entries, selected).encode("utf-8", "replace"))
 
 
 def _fill_small_gaps(selected: set[int], count: int) -> set[int]:
@@ -192,7 +183,7 @@ def reduce_log(
     max_bytes: int = DEFAULT_MAX_BYTES,
     source_truncated: bool = False,
     original_bytes: int | None = None,
-) -> Reduction:
+) -> DiagnosticContext:
     """Reduce `text` to a DiagnosticContext that fits in about `max_bytes`.
 
     `source_truncated` and `original_bytes` describe the capture this text came
@@ -210,15 +201,15 @@ def reduce_log(
     entries = _collapse(lines, matches)
 
     # Entry index -> its match, for every entry that is a finding.
-    matched: dict[int, LineMatch] = {
+    matched: dict[int, Priority] = {
         i: match for i, entry in enumerate(entries) if (match := entry.match) is not None
     }
 
     def rank(index: int) -> tuple[Priority, int]:
-        return matched[index].priority, index
+        return matched[index], index
 
-    errors = sorted((i for i, m in matched.items() if m.priority < Priority.WARNING), key=rank)
-    warnings = [i for i, m in matched.items() if m.priority == Priority.WARNING]
+    errors = sorted((i for i, m in matched.items() if m < Priority.WARNING), key=rank)
+    warnings = [i for i, m in matched.items() if m == Priority.WARNING]
     warning_cap = MAX_WARNINGS_WITH_ERRORS if errors else MAX_WARNINGS_WITHOUT_ERRORS
 
     # Candidates in the order they are offered a place in the budget.
@@ -267,31 +258,14 @@ def reduce_log(
             evidence.append(line)
     evidence = evidence[:MAX_EVIDENCE_LINES]
 
-    findings = tuple(
-        Finding(
-            line_no=entries[i].line_no,
-            text=cap_line(entries[i].text),
-            priority=match.priority,
-            kind=match.kind,
-            location=match.location,
-        )
-        for i, match in matched.items()
-    )
-
-    context = DiagnosticContext(
+    return DiagnosticContext(
         original_reference=reference,
         reduced_text=reduced_text,
         evidence_lines=tuple(evidence),
         parser_name=parser.name if parser is not None else _FALLBACK.name,
         truncated=source_truncated or omitted_errors > 0,
         original_bytes=(
-            original_bytes if original_bytes is not None else len(text.encode("utf-8"))
+            original_bytes if original_bytes is not None else len(text.encode("utf-8", "replace"))
         ),
-        reduced_bytes=len(reduced_text.encode("utf-8")),
-    )
-    return Reduction(
-        context=context,
-        findings=findings,
-        omitted_errors=omitted_errors,
-        omitted_warnings=omitted_warnings,
+        reduced_bytes=len(reduced_text.encode("utf-8", "replace")),
     )

@@ -7,7 +7,6 @@ The reducer does everything else, so a new parser only needs those answers.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from enum import IntEnum
 from typing import Protocol
 
@@ -24,42 +23,13 @@ class Priority(IntEnum):
     WARNING = 3
 
 
-@dataclass(frozen=True, slots=True)
-class SourceLocation:
-    file: str
-    line: int
-    column: int | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class LineMatch:
-    """What a parser found on one line."""
-
-    priority: Priority
-    # Short machine-readable label, for example "compiler_error" or "linker_error".
-    kind: str
-    location: SourceLocation | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class Finding:
-    """An important line, with where it was in the original output."""
-
-    # 1-based line number in the original text.
-    line_no: int
-    text: str
-    priority: Priority
-    kind: str
-    location: SourceLocation | None = None
-
-
 class Parser(Protocol):
     """Interface every format-specific parser implements."""
 
     name: str
 
-    def classify(self, line: str) -> LineMatch | None:
-        """Return a match if the line is important, else None."""
+    def classify(self, line: str) -> Priority | None:
+        """How important the line is, or None when it is not a finding."""
         ...
 
     def is_context_before(self, line: str) -> bool:

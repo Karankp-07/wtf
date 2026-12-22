@@ -28,7 +28,7 @@ def test_every_fixture_is_in_the_manifest() -> None:
 def test_fixture(name: str) -> None:
     spec = MANIFEST[name]
     raw = (LOGS / name).read_bytes()
-    context = reduce_log(raw.decode("utf-8"), reference=name).context
+    context = reduce_log(raw.decode("utf-8"), reference=name)
 
     assert context.parser_name == spec["parser"]
     assert context.original_reference == name
@@ -54,7 +54,7 @@ def test_fixture(name: str) -> None:
     for line in spec.get("not_evidence", []):
         assert line not in context.evidence_lines, line
     if "min_reduction_ratio" in spec:
-        assert context.reduction_ratio >= spec["min_reduction_ratio"]
+        assert 1 - context.reduced_bytes / context.original_bytes >= spec["min_reduction_ratio"]
 
 
 @pytest.mark.parametrize("name", sorted(MANIFEST))

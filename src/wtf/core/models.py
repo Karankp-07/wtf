@@ -110,13 +110,6 @@ class DiagnosticContext:
         _require(self.reduced_bytes >= 0, "DiagnosticContext.reduced_bytes must not be negative")
         _require(bool(self.parser_name), "DiagnosticContext.parser_name must not be empty")
 
-    @property
-    def reduction_ratio(self) -> float:
-        """1 - reduced bytes / original bytes. 0.0 for empty input."""
-        if self.original_bytes == 0:
-            return 0.0
-        return 1.0 - self.reduced_bytes / self.original_bytes
-
 
 @dataclass(frozen=True, slots=True)
 class Remediation:

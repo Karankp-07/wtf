@@ -1,5 +1,6 @@
 """`wtf run --pty`, with the test acting as the user's terminal where it matters."""
 
+import io
 import os
 import select
 import signal
@@ -7,11 +8,13 @@ import struct
 import subprocess
 import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from wtf.capture import PTY_SUPPORTED, RunOptions, run_command
+from wtf.capture import PTY_SUPPORTED, RunOptions, RunResult, run_command
 from wtf.cli import main
 from wtf.core.exit_codes import ExitCode
 from wtf.core.models import CaptureMode
@@ -108,6 +111,38 @@ def test_piped_input_is_passed_on(script: str, piped: bytes, shown: bytes, statu
     )
     assert shown in result.stdout
     assert result.returncode == status
+
+
+@needs_pty
+def test_piped_input_is_neither_echoed_nor_treated_as_keys() -> None:
+    # Ctrl-C, Ctrl-S, Ctrl-U, Ctrl-V and backspace, then a carriage return
+    piped = b"a\x03b\x13c\x15d\x16e\x7ff\r\n"
+    script = "import sys; print(sys.stdin.buffer.read().hex())"
+    result = subprocess.run(
+        [sys.executable, "-m", "wtf", "run", "--pty", "--", *py(script)],
+        input=piped,
+        capture_output=True,
+        timeout=60,
+        check=False,
+    )
+    assert result.stdout.strip() == piped.hex().encode()
+
+
+@needs_pty
+def test_a_fix_gets_no_terminal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """In a terminal, git would start the pager that the repository's settings name."""
+    used: list[bool] = []
+
+    def spy(argv: Sequence[str], options: RunOptions, **echo: Any) -> RunResult:
+        used.append(options.pty)
+        return run_command(argv, options, **echo)
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("wtf.commands.run_command", spy)
+    monkeypatch.setattr(sys, "stdin", io.StringIO("mkdir out\ny\n"))
+    needs_folder = py("import os, sys; sys.exit(not os.path.isdir('out'))")
+    assert main(["run", "--pty", "--fix", "--", *needs_folder]) == 0
+    assert used == [True, False, True]
 
 
 @needs_pty

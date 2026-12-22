@@ -23,7 +23,7 @@ Signal policy (when `forward_signals` is on, used by the CLI):
 
 With `pty`, the child runs in a terminal of its own (see terminal.py). Its
 stdout and stderr are then one stream, recorded as stdout. Ctrl-C typed in the
-terminal reaches the child as input; a SIGINT sent to WTF is forwarded.
+terminal is only a key passed to the child; a SIGINT sent to WTF is forwarded.
 
 Known limitations:
 
@@ -223,7 +223,11 @@ class _SignalForwarder:
 
 
 def _pump(stream: IO[bytes], capture: BoundedCapture, echo: BinaryIO | None) -> None:
-    """Copy one pipe into its capture (and echo) until the pipe closes."""
+    """Copy one pipe into its capture (and echo) until the pipe closes.
+
+    When nobody reads our own output any more, the pipe is closed, so that the
+    command finds out as it would without WTF: `yes | head -1` has to end.
+    """
     fd = stream.fileno()
     while True:
         try:
@@ -238,7 +242,8 @@ def _pump(stream: IO[bytes], capture: BoundedCapture, echo: BinaryIO | None) -> 
                 echo.write(chunk)
                 echo.flush()
             except (OSError, ValueError):
-                echo = None  # our own output went away; keep capturing anyway
+                stream.close()
+                return
 
 
 def _stop(proc: subprocess.Popen[bytes], grace: float) -> None:

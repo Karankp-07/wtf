@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from wtf.parsing.base import LineMatch, Priority
+from wtf.parsing.base import Priority
 
 # Parts of a line that look like problems but are not.
 _NOT_A_PROBLEM = re.compile(
@@ -43,14 +43,14 @@ _BARE_PREFIX = re.compile(r"^\s*(?:npm (?:ERR!|WARN)|E:|W:)\s*$")
 class FallbackParser:
     name = "fallback"
 
-    def classify(self, line: str) -> LineMatch | None:
+    def classify(self, line: str) -> Priority | None:
         if _BARE_PREFIX.match(line):
             return None
         relevant = _NOT_A_PROBLEM.sub(" ", line)
         if _ERROR.search(relevant) or _EXCEPTION_NAME.search(relevant):
-            return LineMatch(Priority.GENERIC_ERROR, "generic_error")
+            return Priority.GENERIC_ERROR
         if _WARNING.search(relevant):
-            return LineMatch(Priority.WARNING, "generic_warning")
+            return Priority.WARNING
         return None
 
     def is_context_before(self, line: str) -> bool:

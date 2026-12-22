@@ -71,7 +71,7 @@ def load_cases(kind: str, number: int) -> dict[str, Any]:
 def measure_diagnosis(number: int) -> Accuracy:
     result = Accuracy()
     for case in load_cases("failures", number)["cases"]:
-        context = reduce_log(_redact("\n".join(case["output"]))).context
+        context = reduce_log(_redact("\n".join(case["output"])))
         found = diagnose(context, RULES)
         actual = found[0].rule_id if found else None
         expected = case["rule"]
@@ -150,7 +150,7 @@ def _stage_samples(texts: Sequence[str], repeats: int) -> dict[str, list[float]]
     samples: dict[str, list[float]] = {"redact": [], "reduce": [], "match rules": []}
     for text in texts:
         redacted = _redact(text)
-        context = reduce_log(redacted).context
+        context = reduce_log(redacted)
         for _ in range(repeats):
             samples["redact"].append(_milliseconds(partial(_redact, text)))
             samples["reduce"].append(_milliseconds(partial(reduce_log, redacted)))
@@ -193,7 +193,7 @@ def _capture_samples(size: int) -> dict[str, list[float]]:
 
 def _peak_memory_mib(text: str) -> float:
     tracemalloc.start()
-    diagnose(reduce_log(_redact(text)).context, RULES)
+    diagnose(reduce_log(_redact(text)), RULES)
     peak = tracemalloc.get_traced_memory()[1]
     tracemalloc.stop()
     return peak / 2**20
@@ -235,7 +235,7 @@ def print_performance() -> None:
     print("|---|---|---|---|---|---|")
     for log in logs.values():
         text = _captured(log, limit)
-        context = reduce_log(_redact(text)).context
+        context = reduce_log(_redact(text))
         found = diagnose(context, RULES)
         print(
             f"| {len(log):,} | {len(text):,} | {context.reduced_bytes:,} "

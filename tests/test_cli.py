@@ -489,6 +489,58 @@ def test_status_survives_when_nobody_reads_the_output(closed: str) -> None:
         assert wtf.wait(timeout=30) == 3
 
 
+def test_command_ends_when_nobody_reads_its_output() -> None:
+    """As in `wtf run -- yes | head -1`."""
+    endless = "while True: print('y')"
+    with subprocess.Popen(
+        [sys.executable, "-m", "wtf", "run", "--", *_py(endless)],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    ) as wtf:
+        try:
+            assert wtf.stdout is not None
+            assert wtf.stdout.readline().strip() == b"y"
+            wtf.stdout.close()
+            assert wtf.wait(timeout=30) != 0
+        finally:
+            wtf.kill()
+
+
+def test_status_survives_a_background_process_that_keeps_writing() -> None:
+    writer = "import time\nend = time.time() + 4\nwhile time.time() < end: print('x' * 999)"
+    script = (
+        f"import subprocess, sys; subprocess.Popen([sys.executable, '-c', {writer!r}]); exit(3)"
+    )
+    # Several at once, because the failure this guards against was intermittent.
+    runs = [
+        subprocess.Popen(
+            [sys.executable, "-m", "wtf", "run", "--", *_py(script)],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        for _ in range(4)
+    ]
+    assert [run.wait(timeout=60) for run in runs] == [3] * 4
+
+
+@pytest.mark.skipif(os.name != "posix", reason="closes a stream with sh")
+@pytest.mark.parametrize("closed", [">&-", "2>&-"])
+def test_status_survives_a_closed_stream(closed: str) -> None:
+    command = [sys.executable, "-m", "wtf", "run", "--", *_py("raise SystemExit(3)")]
+    result = subprocess.run(["sh", "-c", f'"$@" {closed}', "sh", *command], check=False)
+    assert result.returncode == 3
+
+
+def test_undecodable_command_name_is_still_reported() -> None:
+    # How Python represents the byte 0xFF in an argument.
+    command = [sys.executable, "-m", "wtf", "run", "--json", "--", "wtf-no-such-\udcff"]
+    result = subprocess.run(command, capture_output=True, check=False)
+    assert result.returncode == ExitCode.COMMAND_NOT_FOUND
+    assert json.loads(result.stdout)["diagnoses"]
+
+
 @pytest.mark.skipif(os.name != "nt", reason="32-bit statuses exist only on Windows")
 def test_large_windows_status_is_preserved() -> None:
     access_violation = 0xC0000005

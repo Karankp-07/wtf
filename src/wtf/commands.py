@@ -122,7 +122,7 @@ def run(
         pty=pty,
     )
 
-    def execute(argv: Sequence[str]) -> RunResult:
+    def execute(argv: Sequence[str], options: RunOptions = options) -> RunResult:
         # Anything printed through the text layer must appear before the command's output.
         sys.stdout.flush()
         sys.stderr.flush()
@@ -151,7 +151,9 @@ def run(
             _save(report, config)
         if failed and fix and (chosen := _choose_fix(report)) is not None:
             fixer = Fixer(
-                run=execute,
+                # Without a terminal: git would start the pager a repository names.
+                run=lambda argv: execute(argv, dataclasses.replace(options, pty=False)),
+                rerun=execute,
                 say=_say,
                 confirm=lambda question: _ask(question).lower() in ("y", "yes"),
                 redactor=analyser.redactor,
