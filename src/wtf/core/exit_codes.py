@@ -12,11 +12,12 @@ from enum import IntEnum
 
 class ExitCode(IntEnum):
     SUCCESS = 0
-    # The command line could not be parsed (unknown option, missing argument).
+    # The command line could not be parsed (unknown option, missing argument),
+    # or the log file it names does not exist.
     USAGE = 64
     # Input data (a log, a rule file, model output) is malformed.
     DATA_ERROR = 65
-    # Requested input does not exist (for example, no saved diagnosis yet).
+    # Nothing has been saved yet: no diagnosis or no failed command.
     NO_INPUT = 66
     # Unexpected internal failure.
     INTERNAL = 70

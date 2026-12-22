@@ -183,10 +183,10 @@ def test_llm_style_response_parses() -> None:
 
 
 def test_invalid_json_error_does_not_echo_content() -> None:
-    secret_text = '{"token": "ghp_SECRETSECRETSECRET"'
+    secret_text = '{"token": "example-value"'
     with pytest.raises(SchemaError) as info:
         parse_json(secret_text)
-    assert "ghp_" not in str(info.value)
+    assert "example-value" not in str(info.value)
 
 
 @pytest.mark.parametrize("text", ["[" * 100_000, '{"a": ' * 100_000])

@@ -37,7 +37,8 @@ captures it, and returns the command's own exit status.
 | `--pty` | off | Run the command in a terminal of its own; see [below](#terminal-mode) |
 | `--no-echo` | off | Capture without printing the command's output |
 
-Options go before `--`. Everything after `--` belongs to the command.
+`--timeout` and `--max-output-bytes` can also be set in the
+[configuration](configuration.md). Options go before `--`. Everything after `--` belongs to the command.
 
 ### Behaviour
 
@@ -116,7 +117,7 @@ stderr so that stdout stays parseable. Fields:
 | Code | Meaning |
 |------|---------|
 | 0 | Success |
-| 64 | Usage error: unknown option, missing argument, or no subcommand |
+| 64 | Usage error: unknown option, missing argument, no subcommand, or a log file that does not exist |
 | 65 | Malformed input data (configuration, rules, saved report) |
 | 66 | Nothing to show: no diagnosis or failed command has been saved yet |
 | 70 | Internal error |

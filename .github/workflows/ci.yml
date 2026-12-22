@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -17,14 +20,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04]
-        python: ["3.10", "3.12"]
+        python: ["3.10", "3.12", "3.15"]
         include:
           - os: windows-latest
             python: "3.12"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -43,3 +46,13 @@ jobs:
 
       - name: Test
         run: pytest --cov
+
+      # The editable install above cannot show that a file is missing from the wheel.
+      - name: Package
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip wheel --no-deps --wheel-dir dist .
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/pip" install dist/*.whl
+          "$RUNNER_TEMP/clean/bin/wtf" doctor
+          "$RUNNER_TEMP/clean/bin/wtf" hook bash > /dev/null

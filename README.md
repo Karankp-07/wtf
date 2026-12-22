@@ -39,8 +39,8 @@ cloud service.
 - **Redaction first.** Likely passwords, tokens and keys are removed before
   anything is reported, saved or sent to a model.
 - **Fixes under your control.** Commands are classified by risk. Destructive
-  and unknown ones are refused, the rest need your approval, and success is
-  judged by rerunning the original command.
+  and unknown ones are refused, anything that changes files needs your approval,
+  and success is judged by rerunning the original command.
 - **Optional local model.** When no rule matches, WTF can ask an
   [Ollama](https://ollama.com) model on the same machine. Off by default.
 - **Scriptable.** `--json` gives a report with a versioned format.
@@ -122,7 +122,8 @@ All options and exit codes are in [cli.md](docs/cli.md).
 ### Trying a fix
 
 With `--fix`, WTF offers to run a command after a failure, then reruns the
-original:
+original. You type the fix yourself: the only command a built-in rule suggests
+so far is `ss -ltnp`, which shows what is using a port.
 
 ```console
 $ wtf run --fix -- ./report.sh
@@ -227,6 +228,7 @@ changed since.
   `--max-output-bytes`.
 - **Windows** has no `--pty`, does not find `.cmd` programs such as `npm` by
   name, and has limited signal handling.
+- **macOS** is untested.
 - **The shell hook** supports bash only.
 - **The local model** is tested against a fake server, not yet with real models.
 
@@ -238,10 +240,10 @@ pip install -e ".[dev]"
 ruff check .            # lint
 ruff format --check .   # formatting
 mypy                    # strict type checking
-pytest --cov            # tests; fails below 90% branch coverage
+pytest --cov            # tests; fails below 90% coverage, branches included
 ```
 
-CI runs the same checks on Linux (Python 3.10 and 3.12) and Windows (3.12) for
+CI runs the same checks on Linux (Python 3.10, 3.12 and 3.15) and Windows (3.12) for
 every pull request and every push to `main`.
 
 When you change something:

@@ -169,7 +169,7 @@ report built from it is printed, saved, or passed on.
 Enum values are lowercase strings (`read_only`, `local_llm`, `not_run`) and
 are part of the contract. Timestamps are ISO 8601 with a timezone.
 
-Reading is strict, because the same code will check untrusted input:
+Reading is strict, because the same code checks untrusted input:
 
 * unknown fields, missing required fields, wrong types, and invalid enum
   values are rejected with a `SchemaError` naming the field path, for example
