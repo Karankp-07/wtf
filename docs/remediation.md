@@ -9,7 +9,7 @@ the matching rule's command, if it has one, or a command you type. It is
 classified, previewed, and run only after you agree. Then the original command
 is run again to see whether the failure is gone.
 
-A command suggested by a [local model](local-model.md) is shown in the report
+A command suggested by a [local model](configuration.md#local-model) is shown in the report
 with its risk but never offered. You can type it yourself if you judge it to
 be right.
 

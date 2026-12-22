@@ -1,13 +1,56 @@
-# Privacy and redaction
+# Security
 
-WTF redacts likely secrets before inference and before anything is stored.
+What WTF protects, what it does not, and how secrets are redacted.
+
+WTF runs with your permissions, on your machine, on a command you chose to
+run. Its input is not trustworthy: a program's output can contain anything,
+including text written by someone else (a dependency's install script, a file
+name in a cloned repository, a server's error message).
+
+## What is protected
+
+* **Secrets in output.** They should not reach the saved report, `--json`
+  output or the local model.
+* **Your files and system.** WTF should never do something destructive that
+  you did not see and approve.
+* **The result of your command.** Its exit status and output must stay what
+  they would have been without WTF.
+
+## Threats and answers
+
+| Threat | Answer | What remains |
+|--------|--------|--------------|
+| Output contains secrets | Redacted before anything is reported, saved or sent ([below](#redaction)) | Detection is pattern-based and misses some secrets; measured in [benchmarks.md](benchmarks.md) |
+| Output tries to inject a command into a fix | Rule commands are fixed text; nothing from the output is placed in a command | None known |
+| Output tries to mislead the diagnosis, for example by printing a fake error | Each diagnosis quotes the lines it is based on | A convincing fake gives a wrong diagnosis |
+| Output persuades the local model to suggest something harmful (prompt injection) | The model's command is shown, never offered or run ([configuration.md](configuration.md#local-model)) | You could type it yourself; the risk classifier still applies to it |
+| Terminal escape codes in output | Removed from everything WTF prints itself | The command's live output is passed through unchanged, as in any terminal |
+| A typed fix uses shell syntax, chaining or substitution | No shell is involved, and any shell syntax is refused ([remediation.md](remediation.md)) | None known |
+| A destructive or privileged fix (`rm`, `sudo`, `git push --force`) | Refused, also with `--yes` | None: run it yourself if you need it |
+| A program in the current folder poses as a system tool | Programs from the current folder are refused, and the path is checked again just before running | A malicious program elsewhere on your `PATH` is trusted |
+| An approved fix does more than it says | Its risk is shown first | WTF does not contain it: `pip install` runs the package's code |
+| The model address points to another machine | Only loopback addresses are accepted; proxies and redirects are not followed | Whatever listens on that local port receives the redacted text |
+| Huge or endless output | Capture, reduction and model answers all have size limits | A failure in the dropped middle of the output can be missed |
+| Another user reads the saved report | Files are created readable by their owner only | On Windows, the folder's own permissions apply |
+
+## Not goals
+
+* **A sandbox.** WTF does not isolate the command it runs or the fixes you
+  approve. The risk classifier is a gate, not containment.
+* **Complete redaction.** Do not publish a report without reading it.
+* **Protection from someone who already controls your account,** your `PATH`,
+  WTF's configuration or its installed files.
+* **Safety as root.** Do not run WTF as root for normal work.
+
+## Redaction
+
 Redaction reduces exposure; it does not guarantee that every secret is found.
 The code is in `src/wtf/privacy/`.
 
 To see what is redacted in a log, run `wtf diagnose --input FILE --json`: the
 `redactions` field lists each finding, never the value.
 
-## What is detected
+### What is detected
 
 Detection runs in four layers. When two layers match the same text, the
 earlier layer wins, so a GitHub token inside an `Authorization` header is
@@ -28,7 +71,7 @@ labelled `GITHUB_TOKEN`, not `BEARER_TOKEN`.
 Only the secret value is replaced. Header names, variable names, URL hosts
 and key block markers stay, so the output still makes sense.
 
-## What is deliberately left alone
+### What is deliberately left alone
 
 These look like secrets to a naive check but are kept, to avoid hiding
 useful evidence:
@@ -45,7 +88,7 @@ useful evidence:
   name looks like an identifier (`api_key:`) or the value has a digit.
 * Usage text such as `[--token TOKEN]`.
 
-## Findings
+### Findings
 
 Every redaction produces a finding with the kind of secret, the layer that
 found it, the line number and the length. Findings never contain the value,
@@ -60,15 +103,7 @@ flag as a separate argument (`--password`, `value`) is caught even when it
 contains spaces. A redacted command is for display only; rerunning one uses
 the original arguments, which are kept in memory and never stored.
 
-## Order in the pipeline
-
-WTF removes terminal codes, then redacts, then reduces. A colour code inside a
-secret would otherwise hide it from the detectors and disappear later.
-Reducing last matters too: reduction shortens very long lines and could cut a
-secret in half, leaving a fragment no detector recognises. Redacting first also
-means evidence lines are already safe.
-
-## Tests
+### Tests
 
 `tests/fixtures/secrets/cases.json` holds two lists. Positive cases are
 secrets in realistic surroundings: every secret must disappear, the expected
@@ -84,7 +119,7 @@ The repository contains no secret-shaped strings. The corpus stores templates
 such as `{{s}}` with a description (prefix, alphabet, length), and
 `tests/privacy/synthetic.py` generates the fake values when the tests run.
 
-## Known limitations
+### Known limitations
 
 * Short options that take a password are only recognised for the programs in
   the table above.

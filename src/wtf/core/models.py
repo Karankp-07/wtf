@@ -5,7 +5,7 @@ dicts or strings. All classes are frozen: once created, a record cannot be
 changed, and its invariants are checked in __post_init__.
 
 Privacy note: ExecutionRecord holds raw command output, which may contain
-secrets. Nothing here redacts it. Redaction (M4) must run before any of this
+secrets. Nothing here redacts it. Redaction must run before any of this
 data is sent to a model or written to disk.
 """
 
@@ -120,7 +120,7 @@ class DiagnosticContext:
 
 @dataclass(frozen=True, slots=True)
 class Remediation:
-    """A proposed fix. Proposing is not executing: see M8 and M9."""
+    """A proposed fix. It never runs without passing the policy in wtf.safety."""
 
     explanation: str
     argv: tuple[str, ...] = ()

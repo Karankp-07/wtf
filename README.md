@@ -103,7 +103,7 @@ Check the result with `wtf doctor`.
 | `wtf diagnose --input FILE` | Diagnose a saved log |
 | `wtf explain --last` | Show the last diagnosis in full, with the reduced output |
 | `wtf rules list` | List the built-in rules |
-| `wtf hook last` | Show the last failed command (needs the [bash hook](docs/shell-integration.md)) |
+| `wtf hook last` | Show the last failed command (needs the [bash hook](docs/cli.md#bash-hook)) |
 | `wtf config show` | Show the settings in effect |
 | `wtf doctor` | Check the setup |
 
@@ -117,8 +117,7 @@ wtf run --pty -- npm init                       # for programs that ask question
 wtf run -- bash -c 'cat data.csv | ./import.sh'
 ```
 
-All options and exit codes are in [cli.md](docs/cli.md) and
-[runner.md](docs/runner.md).
+All options and exit codes are in [cli.md](docs/cli.md).
 
 ### Trying a fix
 
@@ -166,9 +165,8 @@ enabled = true
 model = "MODEL"      # a model you have pulled with Ollama
 ```
 
-[configuration.md](docs/configuration.md) lists all settings and where WTF
-keeps its files; [local-model.md](docs/local-model.md) covers the model setup
-and what is sent to it.
+[configuration.md](docs/configuration.md) lists all settings, where WTF keeps
+its files, and what is sent to the model.
 
 ## Architecture
 
@@ -202,7 +200,7 @@ flowchart TD
 
 [architecture.md](docs/architecture.md) describes the dependencies between
 packages, the data types and the error policy. The security assumptions are in
-[threat-model.md](docs/threat-model.md).
+[security.md](docs/security.md).
 
 ## Accuracy
 
@@ -260,19 +258,13 @@ When you change something:
 
 | Document | Contents |
 |----------|----------|
-| [cli.md](docs/cli.md) | Commands, JSON fields, exit codes |
-| [configuration.md](docs/configuration.md) | Settings and where files are kept |
-| [runner.md](docs/runner.md) | `wtf run` options, signals, terminal mode, limits |
+| [cli.md](docs/cli.md) | Commands, `wtf run` options, signals, JSON fields, exit codes, the bash hook |
+| [configuration.md](docs/configuration.md) | Settings, where files are kept, the optional local model |
 | [remediation.md](docs/remediation.md) | Fixes: risk levels, approval, verification |
-| [shell-integration.md](docs/shell-integration.md) | The bash hook that remembers failed commands |
-| [local-model.md](docs/local-model.md) | The optional Ollama model |
-| [architecture.md](docs/architecture.md) | Pipeline, packages, data types, error policy |
-| [parsing.md](docs/parsing.md) | How output is reduced to evidence |
-| [rules.md](docs/rules.md) | Rule catalogue, matching, format |
-| [privacy.md](docs/privacy.md) | What redaction catches and what it can miss |
-| [threat-model.md](docs/threat-model.md) | What WTF protects against, and what it does not |
+| [security.md](docs/security.md) | Threat model; what redaction catches and what it can miss |
+| [architecture.md](docs/architecture.md) | Pipeline, packages, how output is reduced, data types, error policy |
+| [rules.md](docs/rules.md) | Rule catalogue, matching, format, adding a rule |
 | [benchmarks.md](docs/benchmarks.md) | Accuracy, latency and memory, and how to repeat them |
-| [roadmap.md](docs/roadmap.md) | Milestones and what is not planned |
 
 ## License
 

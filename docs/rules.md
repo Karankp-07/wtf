@@ -33,8 +33,8 @@ harmful, the next step says so (for example `git push --force`, `chmod 777`,
 
 ## How matching works
 
-Rules run on the reduced, redacted output (see [parsing.md](parsing.md) and
-[privacy.md](privacy.md)), so they only ever see text that is safe to show.
+Rules run on the [reduced](architecture.md#parsing-and-reduction),
+[redacted](security.md#redaction) output, never on the raw text.
 
 * `all`: every pattern must match some line.
 * `any`: at least one pattern must match (when the list is not empty).
@@ -53,7 +53,7 @@ diagnosis is the exact lines its patterns matched (at most 5, strongest first).
 3. Then file order.
 
 When nothing matches, WTF can ask a local model; see
-[local-model.md](local-model.md).
+[configuration.md](configuration.md#local-model).
 
 **Extraction.** A rule can pull values such as a port or module name into its
 messages. Each value has patterns with a named group and a default used when

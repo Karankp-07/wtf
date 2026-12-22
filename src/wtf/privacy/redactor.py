@@ -3,7 +3,7 @@
 WTF redacts likely secrets before inference and before anything is stored.
 Detection is pattern-based: it reduces exposure but cannot guarantee that
 every secret is found, and it can occasionally hide harmless text. See
-docs/privacy.md for what is covered and the known gaps.
+docs/security.md for what is covered and the known gaps.
 
 Findings record what kind of secret was found and where (label, detector,
 line, length). They never contain the secret itself, so they are safe to
