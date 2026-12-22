@@ -21,12 +21,15 @@ Signal policy (when `forward_signals` is on, used by the CLI):
   SIGTERM, a third kills it.
 * SIGTERM and SIGHUP sent to WTF are forwarded to the child.
 
+With `pty`, the child runs in a terminal of its own (see terminal.py). Its
+stdout and stderr are then one stream, recorded as stdout. Ctrl-C typed in the
+terminal reaches the child as input; a SIGINT sent to WTF is forwarded.
+
 Known limitations:
 
 * On timeout only the direct child is terminated. Processes it started may
   keep running.
-* Programs see pipes, not a terminal, so some disable colours or prompts.
-  PTY mode is a separate, later feature.
+* Without `pty`, programs see pipes, so some disable colours or prompts.
 * On Windows, `.cmd` and `.bat` wrappers (such as `npm`) are not found by
   name. WTF targets Linux first.
 """
@@ -38,6 +41,7 @@ import os
 import shlex
 import signal
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Sequence
@@ -50,6 +54,10 @@ from wtf.core.errors import ValidationError
 from wtf.core.exit_codes import SIGNAL_EXIT_BASE, ExitCode
 from wtf.core.models import CaptureMode, ExecutionRecord
 
+if sys.platform != "win32":
+    from wtf.capture.terminal import PseudoTerminal
+
+PTY_SUPPORTED = sys.platform != "win32"
 DEFAULT_MAX_OUTPUT_BYTES = 2 * 1024 * 1024
 MIN_MAX_OUTPUT_BYTES = 1024
 DEFAULT_KILL_GRACE_SECONDS = 3.0
@@ -75,8 +83,12 @@ class RunOptions:
     stdin_devnull: bool = False
     # Install the signal handlers described in the module docstring.
     forward_signals: bool = False
+    # Run the command in a pseudo-terminal. Only where PTY_SUPPORTED.
+    pty: bool = False
 
     def __post_init__(self) -> None:
+        if self.pty and not PTY_SUPPORTED:
+            raise ValidationError("this system has no pseudo-terminals")
         if self.timeout is not None and not self.timeout > 0:
             raise ValidationError("timeout must be greater than 0")
         if self.max_output_bytes < MIN_MAX_OUTPUT_BYTES:
@@ -164,8 +176,10 @@ class RunResult:
 class _SignalForwarder:
     """Applies the signal policy in the module docstring while a child runs."""
 
-    def __init__(self, proc: subprocess.Popen[bytes]) -> None:
+    def __init__(self, proc: subprocess.Popen[bytes], *, own_session: bool) -> None:
         self._proc = proc
+        # The terminal only interrupts its own session; the child then needs our help.
+        self._own_session = own_session
         self._previous: dict[int, Any] = {}
         self.interrupts = 0
 
@@ -186,7 +200,9 @@ class _SignalForwarder:
 
     def _on_interrupt(self, _signum: int, _frame: FrameType | None) -> None:
         self.interrupts += 1
-        if self.interrupts == 2:
+        if self.interrupts == 1 and self._own_session:
+            self._send(signal.SIGINT)
+        elif self.interrupts == 2:
             self._send(signal.SIGTERM)
         elif self.interrupts >= 3:
             self._kill()
@@ -267,11 +283,13 @@ def run_command(
             working_directory=cwd,
             shell_name=_shell_name(),
             started_at=started_at,
-            capture_mode=CaptureMode.SUBPROCESS,
+            capture_mode=CaptureMode.PTY if options.pty else CaptureMode.SUBPROCESS,
             **fields,
         )
 
     def launch_failure(message: str, code: ExitCode) -> RunResult:
+        if terminal is not None:
+            os.close(terminal.master)
         elapsed = int((time.monotonic() - start) * 1000)
         return RunResult(
             record=record(duration_ms=elapsed),
@@ -279,15 +297,19 @@ def run_command(
             launch_error_code=code,
         )
 
+    terminal = PseudoTerminal() if options.pty else None
+    streams: dict[str, Any] = {
+        "stdin": subprocess.DEVNULL if options.stdin_devnull else None,
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+    }
     try:
         proc = subprocess.Popen(
             list(argv),
-            stdin=subprocess.DEVNULL if options.stdin_devnull else None,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
             cwd=cwd,
             shell=False,
             close_fds=True,
+            **(streams if terminal is None else terminal.popen_options()),
         )
     except FileNotFoundError:
         return launch_failure(f"command not found: {argv[0]}", ExitCode.COMMAND_NOT_FOUND)
@@ -295,27 +317,34 @@ def run_command(
         return launch_failure(f"permission denied: {argv[0]}", ExitCode.CANNOT_EXECUTE)
     except OSError as exc:
         return launch_failure(f"cannot execute {argv[0]}: {exc.strerror}", ExitCode.CANNOT_EXECUTE)
+    finally:
+        if terminal is not None:
+            terminal.close_unused()
 
-    assert proc.stdout is not None and proc.stderr is not None
     stdout_capture = BoundedCapture(options.max_output_bytes)
     stderr_capture = BoundedCapture(options.max_output_bytes)
+    outputs: dict[str, IO[bytes]] = {}
+    if terminal is not None:
+        outputs["stdout"] = os.fdopen(terminal.master, "rb", buffering=0)
+    else:
+        assert proc.stdout is not None and proc.stderr is not None
+        outputs = {"stdout": proc.stdout, "stderr": proc.stderr}
+    sinks = {"stdout": (stdout_capture, echo_stdout), "stderr": (stderr_capture, echo_stderr)}
     readers = {
-        "stdout": threading.Thread(
-            target=_pump, args=(proc.stdout, stdout_capture, echo_stdout), daemon=True
-        ),
-        "stderr": threading.Thread(
-            target=_pump, args=(proc.stderr, stderr_capture, echo_stderr), daemon=True
-        ),
+        name: threading.Thread(target=_pump, args=(stream, *sinks[name]), daemon=True)
+        for name, stream in outputs.items()
     }
     for thread in readers.values():
         thread.start()
 
-    forwarder = _SignalForwarder(proc)
+    forwarder = _SignalForwarder(proc, own_session=options.pty)
     timed_out = False
     deadline = start + options.timeout if options.timeout is not None else None
     try:
         if options.forward_signals:
             forwarder.install()
+        if terminal is not None:
+            terminal.start(relay_input=not options.stdin_devnull)
         # Poll in short steps so timeouts and signal handlers run promptly everywhere.
         while True:
             try:
@@ -329,6 +358,8 @@ def run_command(
                 break
     finally:
         forwarder.restore()
+        if terminal is not None:
+            terminal.stop()
         # Never leave a child behind, even if something above raised.
         if proc.poll() is None:
             proc.kill()
@@ -342,7 +373,7 @@ def run_command(
         thread.join(max(0.0, drain_deadline - time.monotonic()))
         if thread.is_alive():
             incomplete.append(name)
-    for name, stream in (("stdout", proc.stdout), ("stderr", proc.stderr)):
+    for name, stream in outputs.items():
         if name not in incomplete:
             stream.close()
 

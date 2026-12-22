@@ -99,6 +99,7 @@ def run(
     timeout: float | None,
     max_output_bytes: int | None,
     llm: bool | None,
+    pty: bool,
     echo: bool,
     as_json: bool,
     fix: bool,
@@ -118,6 +119,7 @@ def run(
         timeout=config.timeout,
         max_output_bytes=config.max_output_bytes,
         forward_signals=True,
+        pty=pty,
     )
 
     def execute(argv: Sequence[str]) -> RunResult:

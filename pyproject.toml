@@ -75,4 +75,6 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.mypy]
 strict = true
+# The pseudo-terminal code only exists on POSIX.
+platform = "linux"
 files = ["src", "tests", "benchmarks"]

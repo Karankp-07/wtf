@@ -9,6 +9,8 @@ First release.
 
 * `wtf run`: runs a command without a shell, keeps its output and exit status,
   and diagnoses it when it fails.
+* `wtf run --pty`: gives the command a terminal of its own, for interactive
+  programs. Not on Windows.
 * `wtf diagnose` and `wtf explain`: diagnose a saved log, show the last report.
 * Reduction of compiler, linker, Python and Git output to its evidence, with a
   general fallback for everything else.
