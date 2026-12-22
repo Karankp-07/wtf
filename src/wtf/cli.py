@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 from wtf import __version__, commands
-from wtf.capture import MIN_MAX_OUTPUT_BYTES
+from wtf.capture import MIN_MAX_OUTPUT_BYTES, PTY_SUPPORTED
 from wtf.core.errors import WtfError
 from wtf.core.exit_codes import SIGNAL_EXIT_BASE, ExitCode
 
@@ -102,6 +102,11 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help="bytes kept per stream",
     )
+    run.add_argument(
+        "--pty",
+        action="store_true",
+        help="run the command in a terminal of its own, for prompts and full-screen programs",
+    )
     run.add_argument("--no-echo", action="store_true", help="capture output without printing it")
     run.add_argument(
         "--json",
@@ -167,11 +172,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not command:
             sys.stderr.write("wtf run: no command given (usage: wtf run -- COMMAND [ARG ...])\n")
             return ExitCode.USAGE
+        if args.pty and not PTY_SUPPORTED:
+            sys.stderr.write("wtf run: --pty is not available on Windows\n")
+            return ExitCode.USAGE
         return commands.run(
             command,
             timeout=args.timeout,
             max_output_bytes=args.max_output_bytes,
             llm=args.llm,
+            pty=args.pty,
             echo=not args.no_echo,
             as_json=args.json,
             fix=args.fix,

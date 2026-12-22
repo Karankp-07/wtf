@@ -25,5 +25,4 @@ test suite on both. The bash hook is tested on Linux.
 
 ## Not planned yet
 
-* A PTY mode, so that `wtf run` can capture interactive programs.
 * Hooks for shells other than bash.
