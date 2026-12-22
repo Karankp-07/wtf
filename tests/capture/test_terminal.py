@@ -78,8 +78,9 @@ def test_all_output_is_captured() -> None:
 
 @needs_pty
 def test_end_of_input_reaches_the_command() -> None:
-    result = run_command(py("import sys; print(repr(sys.stdin.read()))"), options())
-    assert "''" in result.record.stdout_text
+    script = "import sys; print([sys.stdin.read() for _ in range(3)])"
+    result = run_command(py(script), options())
+    assert "['', '', '']" in result.record.stdout_text
 
 
 @needs_pty
@@ -93,7 +94,7 @@ def test_timeout_and_missing_command() -> None:
 def test_piped_input_is_passed_on() -> None:
     result = subprocess.run(
         [sys.executable, "-m", "wtf", "run", "--pty", "--", *py(PROMPT)],
-        input=b"alex",  # no newline: the end of input submits the line
+        input=b"alex",  # the line ends with the input, not with a newline
         capture_output=True,
         timeout=60,
         check=False,

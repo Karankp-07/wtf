@@ -49,8 +49,9 @@ class PseudoTerminal:
         self._user_settings: list[Any] | None = None
         self._previous_handler: Any = None
         self._handles_resize = False
+        self._relays_input = False
         self._stopped = threading.Event()
-        self._input = threading.Thread(target=self._relay_input, daemon=True)
+        self._input = threading.Thread(target=self._send_input, daemon=True)
         self._resize()
 
     def popen_options(self) -> dict[str, Any]:
@@ -67,10 +68,8 @@ class PseudoTerminal:
         os.close(self._slave)
 
     def start(self, *, relay_input: bool) -> None:
-        if not relay_input:
-            os.write(self.master, _END_OF_INPUT)
-            return
-        if os.isatty(_STDIN):
+        self._relays_input = relay_input
+        if relay_input and os.isatty(_STDIN):
             self._user_settings = termios.tcgetattr(_STDIN)
             tty.setraw(_STDIN)
         # Python only allows signal handlers in the main thread.
@@ -99,22 +98,27 @@ class PseudoTerminal:
         with contextlib.suppress(OSError):
             self._resize()
 
+    def _send_input(self) -> None:
+        with contextlib.suppress(OSError, ValueError):
+            if self._relays_input:
+                self._relay_input()
+            # A closed pipe reports the end on every read, a terminal once per Ctrl-D.
+            # Repeating it keeps a command that reads again from waiting forever.
+            while not self._stopped.is_set():
+                os.write(self.master, _END_OF_INPUT)
+                self._stopped.wait(_POLL_INTERVAL_SECONDS)
+
     def _relay_input(self) -> None:
         """Pass on input until it ends or the command does.
 
         Waiting in short steps leaves input typed after the command for whoever
         reads next, such as the `--fix` question.
         """
-        at_line_start = True
-        with contextlib.suppress(OSError, ValueError):
-            while not self._stopped.is_set():
-                if not select.select([_STDIN], [], [], _POLL_INTERVAL_SECONDS)[0]:
-                    continue
-                data = os.read(_STDIN, _READ_BYTES)
-                if not data:
-                    # In the middle of a line, the first one only submits that line.
-                    os.write(self.master, _END_OF_INPUT * (1 if at_line_start else 2))
-                    return
-                at_line_start = data.endswith(b"\n")
-                while data:
-                    data = data[os.write(self.master, data) :]
+        while not self._stopped.is_set():
+            if not select.select([_STDIN], [], [], _POLL_INTERVAL_SECONDS)[0]:
+                continue
+            data = os.read(_STDIN, _READ_BYTES)
+            if not data:
+                return
+            while data:
+                data = data[os.write(self.master, data) :]
