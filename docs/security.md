@@ -7,6 +7,12 @@ run. Its input is not trustworthy: a program's output can contain anything,
 including text written by someone else (a dependency's install script, a file
 name in a cloned repository, a server's error message).
 
+## Reporting a vulnerability
+
+Open an [issue](https://github.com/Karankp-07/wtf/issues) saying that you found
+a security problem, without the details or any real secret. You will be asked
+for them privately. Only the latest release gets fixes.
+
 ## What is protected
 
 * **Secrets in output.** They should not reach the saved report, `--json`
