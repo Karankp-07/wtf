@@ -16,7 +16,7 @@ cloud service.
 
 *A real session, with colours added and pauses shortened.*
 
-> **Status:** 0.1.0, alpha. Linux is the primary platform; Windows is supported
+> **Status:** 0.1.1, alpha. Linux is the primary platform; Windows is supported
 > with [some limits](#limitations). See the [changelog](CHANGELOG.md).
 
 ## Contents
@@ -83,7 +83,7 @@ and newer; on 3.10 it installs `tomli`.
 With [pipx](https://pipx.pypa.io), which makes `wtf` available everywhere:
 
 ```sh
-pipx install git+https://github.com/Karankp-07/wtf.git@v0.1.0
+pipx install git+https://github.com/Karankp-07/wtf.git@v0.1.1
 ```
 
 Or from a clone, in a virtual environment:
